@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rutinas</title>
+<meta name="description" content="Generador de rutinas de ejercicio con temporizador, rastreo de rutas por GPS e historial de progreso.">
+<meta name="theme-color" content="#c4472c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rutinas">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ec,#121214);--ink:light-dark(#1a1a1d,#efece6);--mut:light-dark(#5f5a53,#a9a49c);--card:light-dark(#fff,#1c1c20);--line:light-dark(#e2ddd5,#2e2e34);--trk:light-dark(#c4472c,#8e3320);--acc:#f2cf1d;--teal:light-dark(#22715f,#3f9c85);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:max(16px,env(safe-area-inset-left,0px));--sr:max(16px,env(safe-area-inset-right,0px))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+
+#app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.top{background:var(--trk);color:#fff;padding:calc(var(--st) + 14px) var(--sr) 14px var(--sl);background-image:repeating-linear-gradient(180deg,transparent 0 30px,rgba(255,255,255,.13) 30px 32px)}
+.top h1{font-size:32px}
+main{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.view{padding:16px var(--sr) 28px var(--sl);max-width:900px;margin:0 auto}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:var(--sb)}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;padding:8px 0 6px;border:0;background:none;color:var(--mut);font-size:13px;font-weight:600}
+.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs button[aria-selected=true]{color:var(--trk)}
+@media(prefers-color-scheme:dark){.tabs button[aria-selected=true]{color:var(--acc)}}
+
+.btn{min-height:48px;padding:0 18px;border-radius:10px;border:1.5px solid currentColor;background:transparent;color:inherit;font-weight:600}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#1a1a1d}
+.btn.red{background:var(--trk);border-color:var(--trk);color:#fff}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.chip{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:99px}
+.cF{background:var(--ink);color:var(--bg)}.cR{background:var(--trk);color:#fff}.cC{background:var(--acc);color:#1a1a1d}.cM{background:var(--teal);color:#fff}.cX{background:var(--line);color:var(--mut)}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:16px}
+.card h3{font-size:22px;margin-bottom:10px}
+
+/* Ajustes */
+.cfg{background:var(--card);border:1.5px solid var(--line);border-radius:12px;margin-bottom:16px}
+.cfg summary{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;padding:0 16px;cursor:pointer;list-style:none;font-weight:600}
+.cfg summary::-webkit-details-marker{display:none}
+.cfg summary span:last-child{color:var(--mut);font-weight:500;font-size:14px;text-align:end}
+.cfg[open] summary{border-bottom:1px solid var(--line)}
+.cfg .in{padding:16px;display:grid;gap:16px}
+fieldset{border:0;margin:0;padding:0}
+legend{font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mut)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:10px;font-weight:500;cursor:pointer;-webkit-user-select:none;user-select:none}
+.seg input:checked+label{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.seg input:focus-visible+label{outline:3px solid var(--acc);outline-offset:2px}
+.tog label::before{content:"";width:18px;height:18px;border-radius:5px;border:2px solid currentColor;flex:none}
+.tog input:checked+label::before{background:var(--acc);border-color:var(--acc);box-shadow:inset 0 0 0 3px var(--ink)}
+
+/* Plan */
+#week{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(92px,1fr);gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:4px;margin-inline:calc(-1*var(--sl)) calc(-1*var(--sr));padding-inline:var(--sl) var(--sr);scrollbar-width:none}
+#week::-webkit-scrollbar{display:none}
+.day{scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:start;padding:10px;min-height:112px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.day.rest{background:transparent;color:var(--mut)}
+.day[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 1.5px var(--ink)}
+.day b{font-family:"Barlow Condensed",sans-serif;font-size:20px}
+.day span.t{font-weight:600;line-height:1.2;font-size:14px}
+.day small{color:var(--mut);font-size:13px;margin-top:auto}
+.day .ok{color:var(--teal);font-weight:600}
+#detail{margin-top:22px}
+.dh h2{font-size:34px;margin:8px 0 4px}
+.dh p{margin:0 0 14px;color:var(--mut)}
+.bar{display:flex;height:34px;border-radius:8px;overflow:hidden;margin:16px 0;font-size:13px;font-weight:600}
+.bar div{display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden}
+.b1{background:var(--acc);color:#1a1a1d}.b2{background:var(--trk);color:#fff}.b3{background:var(--teal);color:#fff}
+.blocks{display:grid;gap:12px}
+@media(min-width:760px){.blocks{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr)}}
+.blk ol{margin:0;padding:0;list-style:none}
+.blk h3{display:flex;justify-content:space-between;gap:8px}
+.blk h3 span{font-family:Barlow,sans-serif;font-size:14px;font-weight:500;color:var(--mut)}
+.blk li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.blk li:first-child{border-top:0}
+.blk li em{font-style:normal;color:var(--mut);text-align:end;flex:none;max-width:50%}
+.blk li i{display:block;font-style:normal;font-size:14px;color:var(--mut)}
+.note{background:var(--card);border:1.5px dashed var(--line);border-radius:12px;padding:20px}
+
+/* Correr */
+#v-run{padding-top:0}
+.mapw{position:relative;margin-inline:calc(-1*var(--sl)) calc(-1*var(--sr));height:min(42dvh,420px);background:var(--line)}
+#map{position:absolute;inset:0}
+#recenter{position:absolute;right:12px;bottom:12px;z-index:500;min-height:44px;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:0 12px;font-weight:600}
+#gps{position:absolute;left:12px;top:12px;z-index:500;background:var(--card);color:var(--ink);border-radius:99px;padding:4px 12px;font-size:13px;font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+#gps::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mut);margin-right:6px;vertical-align:1px}
+#gps.good::before{background:#2bb673}#gps.weak::before{background:var(--acc)}#gps.bad::before{background:var(--trk)}
+#rstep{margin-top:12px;border-radius:12px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--ink);color:var(--bg)}
+#rstep.hard{background:var(--trk);color:#fff}#rstep.walk,#rstep.cool{background:var(--teal);color:#fff}
+#rstep b{font-family:"Barlow Condensed",sans-serif;font-size:28px;line-height:1}
+#rstep small{display:block;opacity:.85;font-size:14px}
+#rstep span.tm{font-family:"Barlow Condensed",sans-serif;font-size:40px;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1.5px solid var(--line);border-radius:12px;overflow:hidden;margin:12px 0}
+.stats div{background:var(--card);padding:10px 14px}
+.stats b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:clamp(38px,11vw,56px);line-height:1;font-variant-numeric:tabular-nums}
+.stats span{color:var(--mut);font-size:14px}
+.rctl{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rctl .btn{min-height:60px;font-size:18px}
+.rctl .btn:only-child,.rctl .wide{grid-column:1/-1}
+.rnote{color:var(--mut);font-size:14px;margin:12px 0 0}
+.rnote strong{color:var(--ink)}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#splits{list-style:none;margin:16px 0 0;padding:0}
+#splits li{display:grid;grid-template-columns:3em minmax(0,1fr) 4.5em;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+#splits li div{height:10px;border-radius:5px;background:var(--trk)}
+
+/* Progreso */
+.kpi{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.kpi div{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:38px;line-height:1}
+.kpi div.hi{background:var(--acc);border-color:var(--acc);color:#1a1a1d}
+.kpi span{color:var(--mut);font-size:14px}.kpi div.hi span{color:#1a1a1d}
+@media(min-width:700px){.kpi{grid-template-columns:repeat(4,1fr)}}
+.cols,.labs{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px}
+.cols{height:150px;align-items:end;border-bottom:1.5px solid var(--line)}
+.col{display:flex;flex-direction:column-reverse;height:100%}
+.col div:last-child{border-radius:4px 4px 0 0}
+.labs{font-size:13px;color:var(--mut);text-align:center;margin-top:6px;white-space:nowrap}
+.sF{background:var(--ink)}.sR{background:var(--trk)}.sC{background:var(--acc)}.sM{background:var(--teal)}
+.keys{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.rec{list-style:none;margin:0;padding:0}
+.rec li{border-top:1px solid var(--line)}.rec li:first-child{border-top:0}
+.rec button{display:grid;grid-template-columns:3.8em minmax(0,1fr) auto;gap:4px 10px;align-items:center;width:100%;min-height:56px;padding:6px 0;border:0;background:none;color:inherit;text-align:start}
+.rec small{color:var(--mut);font-size:14px;display:block}
+.rec .dt{color:var(--mut);font-size:14px}
+.rec .go{color:var(--mut)}
+.hgrid{display:grid;gap:12px}
+.empty{background:var(--card);border:1.5px dashed var(--line);border-radius:12px;padding:20px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.tools .btn{min-height:44px;font-size:15px}
+
+/* Hojas y reproductor */
+.sheet{position:fixed;inset:0;z-index:1000;background:var(--bg);overflow-y:auto;padding:calc(var(--st) + 12px) var(--sr) calc(var(--sb) + 20px) var(--sl)}
+.sheet .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.sheet h2{font-size:32px}
+#smap{height:260px;border-radius:12px;overflow:hidden;margin:12px 0;background:var(--line)}
+.feel{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.feel .btn{min-height:44px}
+.feel .btn[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1a1a1d}
+.dark{background:#141416;color:#f2efe9;display:flex;flex-direction:column}
+.ptop{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.ptop .btn{border-color:rgba(255,255,255,.4)}
+.pbar{height:6px;background:rgba(255,255,255,.12);border-radius:3px;margin-top:12px;overflow:hidden}
+.pbar div{height:100%;background:var(--acc)}
+.pmid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:16px 0}
+#pk{font-weight:600;color:var(--acc)}
+#pn{font-family:"Barlow Condensed",sans-serif;font-size:clamp(34px,9vw,56px);line-height:1.05}
+#pd{color:#bdb8af;max-width:40ch}
+.ring{position:relative;width:min(240px,62vw);aspect-ratio:1;margin:8px 0}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:10}
+#pt{position:absolute;inset:0;display:grid;place-items:center;font-family:"Barlow Condensed",sans-serif;font-size:clamp(52px,16vw,80px);font-variant-numeric:tabular-nums}
+#pnext{color:#8f8a82}
+.pctl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.pctl .btn{border-color:rgba(255,255,255,.4);min-height:56px}
+.dark .feel .btn{border-color:rgba(255,255,255,.4)}
+@media(prefers-reduced-motion:no-preference){.pbar div{transition:width .3s}#arc{transition:stroke-dashoffset .25s linear}}
+.leaflet-container{font:inherit}
+</style>
+</head>
+<body>
+<div id="app">
+<header class="top"><h1 id="ttl">Plan de la semana</h1></header>
+<main id="main">
+
+<section class="view" id="v-plan">
+<details class="cfg" id="cfg"><summary><span>Ajustes de la rutina</span><span id="cfgsum"></span></summary>
+<div class="in"><form id="f"></form><div class="acts"><button class="btn pri" id="regen" type="button">Nueva variación</button></div></div>
+</details>
+<div id="week" role="group" aria-label="Días de la semana"></div>
+<section id="detail"></section>
+</section>
+
+<section class="view" id="v-run" hidden>
+<div class="mapw"><div id="map" aria-label="Mapa de la ruta"></div><span id="gps">GPS apagado</span><button id="recenter" type="button">Centrar</button></div>
+<div id="rstep" hidden><div><b id="rsn"></b><small id="rsd"></small></div><span class="tm" id="rst"></span></div>
+<div class="stats">
+<div><b id="sTime">0:00</b><span>Tiempo</span></div>
+<div><b id="sDist">0,00</b><span>Kilómetros</span></div>
+<div><b id="sPace">–:––</b><span>Ritmo actual /km</span></div>
+<div><b id="sAvg">–:––</b><span>Ritmo medio /km</span></div>
+</div>
+<div class="rctl" id="rctl"><button class="btn pri" id="rgo" type="button">Empezar a correr</button></div>
+<div class="opts seg tog"><input type="checkbox" id="voice" checked><label for="voice">Avisos por voz</label></div>
+<p class="rnote" id="rnote"><strong>Mantén la pantalla encendida.</strong> En iPhone el GPS se detiene si bloqueas el teléfono o cambias de app. La app intenta que la pantalla no se apague sola.</p>
+<ol id="splits"></ol>
+</section>
+
+<section class="view" id="v-prog" hidden>
+<div id="hb"></div>
+<div class="tools"><button class="btn" id="bk" type="button">Copia de seguridad</button><button class="btn" id="rs" type="button">Restaurar copia</button><input type="file" id="rsf" accept="application/json,.json" hidden></div>
+<p class="rnote">Tus datos se guardan solo en este teléfono. Haz una copia de seguridad de vez en cuando.</p>
+</section>
+
+</main>
+<nav class="tabs" role="tablist">
+<button type="button" role="tab" data-v="plan" aria-selected="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Plan</button>
+<button type="button" role="tab" data-v="run" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7"/></svg>Correr</button>
+<button type="button" role="tab" data-v="prog" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progreso</button>
+</nav>
+</div>
+
+<div class="sheet dark" id="player" hidden role="dialog" aria-modal="true" aria-label="Sesión en curso">
+<div class="ptop"><span id="pc"></span><button class="btn" id="pclose" type="button">Salir</button></div>
+<div class="pbar"><div id="pp"></div></div>
+<div class="pmid">
+<div id="pk"></div><div id="pn"></div><div id="pd"></div>
+<div class="ring" id="ring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="90" stroke="rgba(255,255,255,.12)"/><circle id="arc" cx="100" cy="100" r="90" stroke="#f2cf1d" stroke-linecap="round" stroke-dasharray="565.5" stroke-dashoffset="0"/></svg><div id="pt"></div></div>
+<div id="pnext"></div>
+<div class="feel" id="prate" hidden><span style="width:100%">¿Cómo te has sentido?</span><button class="btn" type="button" data-f="1">Fácil</button><button class="btn" type="button" data-f="2">Bien</button><button class="btn" type="button" data-f="3">Duro</button><button class="btn" type="button" data-f="4">Muy duro</button></div>
+</div>
+<div class="pctl"><button class="btn" id="pprev" type="button">Anterior</button><button class="btn" id="ppause" type="button">Pausa</button><button class="btn pri" id="pnextb" type="button">Siguiente</button></div>
+</div>
+
+<div class="sheet" id="entry" hidden role="dialog" aria-modal="true" aria-labelledby="eh">
+<div class="hd"><h2 id="eh"></h2><button class="btn" id="eclose" type="button">Cerrar</button></div>
+<div id="eb"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="rutinas.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
