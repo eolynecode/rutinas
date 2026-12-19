@@ -160,16 +160,47 @@ legend{font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mut)}
 #pk{font-weight:600;color:var(--acc)}
 #pn{font-family:"Barlow Condensed",sans-serif;font-size:clamp(34px,9vw,56px);line-height:1.05}
 #pd{color:#bdb8af;max-width:40ch}
-.ring{position:relative;width:min(240px,62vw);aspect-ratio:1;margin:8px 0}
-.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-.ring circle{fill:none;stroke-width:10}
-#pt{position:absolute;inset:0;display:grid;place-items:center;font-family:"Barlow Condensed",sans-serif;font-size:clamp(52px,16vw,80px);font-variant-numeric:tabular-nums}
+.ring{position:relative;width:min(240px,60vw,34dvh);aspect-ratio:1;margin:4px 0}
+.ring .rs{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .rs circle{fill:none;stroke-width:10}
+#pt{font-family:"Barlow Condensed",sans-serif;font-size:clamp(48px,14vw,72px);line-height:1;font-variant-numeric:tabular-nums}
 #pnext{color:#8f8a82}
 .pctl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .pctl .btn{border-color:rgba(255,255,255,.4);min-height:56px}
 .dark .feel .btn{border-color:rgba(255,255,255,.4)}
 @media(prefers-reduced-motion:no-preference){.pbar div{transition:width .3s}#arc{transition:stroke-dashoffset .25s linear}}
 .leaflet-container{font:inherit}
+/* Figuras */
+.fig{display:block;width:100%;height:100%;color:var(--ink);--figacc:var(--trk);overflow:visible}
+.fig path,.fig circle{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.fig .far{stroke-width:7;opacity:.38}.fig .near{stroke-width:7.5}.fig .tor{stroke-width:9}
+.fig .hd{fill:currentColor;stroke:none}
+.fig .fg{stroke-width:1.5;opacity:.25}
+.fig .fp rect{fill:currentColor;opacity:.22}.fig .fp .ln{stroke-width:2.5;opacity:.3}
+.fig .dy path,.fig .dy circle{stroke:var(--figacc)}.fig .dy circle{fill:var(--figacc)}.fig .dy circle[fill=none]{fill:none}
+.dark .fig{color:#f2efe9;--figacc:#f2cf1d}
+.blk li{display:block;padding:0}
+.ex{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:12px;align-items:center;width:100%;min-height:52px;padding:8px 0;border:0;background:none;color:inherit;text-align:start}
+.ex .th{grid-row:span 2}
+.blk .ex em{grid-column:2;font-style:normal;color:var(--mut);font-size:14px;font-weight:600;text-align:start;max-width:none}
+.ex i{display:block;font-style:normal;font-size:13px;color:var(--mut)}
+.th{display:block;width:44px;height:44px;border-radius:10px;background:var(--bg);padding:3px}
+#lib{margin-top:32px}
+#lib h2{font-size:30px;margin-bottom:10px}
+.cats{display:flex;gap:6px;overflow-x:auto;margin-inline:calc(-1*var(--sl)) calc(-1*var(--sr));padding:0 var(--sr) 6px var(--sl);scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cats button{flex:none;min-height:40px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:14px}
+.cats button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.libgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+.libgrid button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:10px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);text-align:start;min-height:150px}
+.libgrid .th{width:100%;height:auto;aspect-ratio:1;max-height:110px;border-radius:8px}
+.libgrid b{font-weight:600;font-size:15px;line-height:1.2}
+.libgrid small{color:var(--mut);font-size:13px}
+.demofig{background:var(--card);border:1.5px solid var(--line);border-radius:16px;aspect-ratio:1;max-width:420px;margin:0 auto 16px;padding:8%}
+.dmeta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.dtip{font-size:18px;line-height:1.45;margin:0 0 10px}
+.ddet{color:var(--mut);margin:0}
+.pfig{position:absolute;inset:16%}
 </style>
 </head>
 <body>
@@ -183,6 +214,7 @@ legend{font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mut)}
 </details>
 <div id="week" role="group" aria-label="Días de la semana"></div>
 <section id="detail"></section>
+<section id="lib"><h2>Ejercicios</h2><div class="cats" id="libcats" role="group" aria-label="Categorías"></div><div class="libgrid" id="libgrid"></div></section>
 </section>
 
 <section class="view" id="v-run" hidden>
@@ -219,7 +251,7 @@ legend{font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mut)}
 <div class="pbar"><div id="pp"></div></div>
 <div class="pmid">
 <div id="pk"></div><div id="pn"></div><div id="pd"></div>
-<div class="ring" id="ring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="90" stroke="rgba(255,255,255,.12)"/><circle id="arc" cx="100" cy="100" r="90" stroke="#f2cf1d" stroke-linecap="round" stroke-dasharray="565.5" stroke-dashoffset="0"/></svg><div id="pt"></div></div>
+<div class="ring" id="ring"><svg class="rs" viewBox="0 0 200 200"><circle cx="100" cy="100" r="90" stroke="rgba(255,255,255,.12)"/><circle id="arc" cx="100" cy="100" r="90" stroke="#f2cf1d" stroke-linecap="round" stroke-dasharray="565.5" stroke-dashoffset="0"/></svg><div class="pfig" id="pfig"></div></div><div id="pt"></div>
 <div id="pnext"></div>
 <div class="feel" id="prate" hidden><span style="width:100%">¿Cómo te has sentido?</span><button class="btn" type="button" data-f="1">Fácil</button><button class="btn" type="button" data-f="2">Bien</button><button class="btn" type="button" data-f="3">Duro</button><button class="btn" type="button" data-f="4">Muy duro</button></div>
 </div>
@@ -231,8 +263,17 @@ legend{font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mut)}
 <div id="eb"></div>
 </div>
 
+<div class="sheet" id="demo" hidden role="dialog" aria-modal="true" aria-labelledby="dh">
+<div class="hd"><h2 id="dh"></h2><button class="btn" id="dclose" type="button">Cerrar</button></div>
+<div class="demofig" id="dfig"></div>
+<div class="dmeta" id="dmeta"></div>
+<p class="dtip" id="dtip"></p>
+<p class="ddet" id="ddet"></p>
+</div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="rutinas.js"></script>
+<script src="figuras.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

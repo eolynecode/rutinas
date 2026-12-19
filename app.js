@@ -69,7 +69,7 @@ function renderWeek(){
   :`<button type="button" class="day rest" data-i="${i}" aria-pressed="${state.sel===i}"><b>${DAYS[i].slice(0,3)}${i===today?' · hoy':''}</b><span class="chip cX">Descanso</span></button>`).join('');
  $('week').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
 }
-const list=b=>`<ol>${b.it.map(x=>`<li><span>${x.n}${x.i?`<i>${x.i}</i>`:''}</span><em>${x.d}</em></li>`).join('')}</ol>`;
+const list=b=>`<ol>${b.it.map(x=>`<li><button type="button" class="ex" data-ex="${esc(x.n)}" data-d="${esc(x.d)}"><span class="th">${FIG.svg(x.n)}</span><span>${x.n}${x.i?`<i>${x.i}</i>`:''}</span><em>${x.d}</em></button></li>`).join('')}</ol>`;
 function renderDetail(){
  const i=state.sel,d=week[i];
  if(!d){$('detail').innerHTML=`<div class="dh"><span class="chip cX">Descanso</span><h2>${DAYS[i]}</h2></div><div class="note">Día de recuperación. Si te apetece moverte, una caminata ligera de 20 a 30 minutos o unos estiramientos suaves ayudan a llegar fresco a la próxima sesión.</div>`;return}
@@ -89,6 +89,7 @@ $('f').addEventListener('change',e=>{
 $('regen').addEventListener('click',()=>{state.seed=Math.floor(Math.random()*1e9);build();toast('Nueva variación generada')});
 $('week').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b)return;state.sel=+b.dataset.i;renderWeek();renderDetail();save()});
 $('detail').addEventListener('click',e=>{
+ const ex=e.target.closest('.ex');if(ex){openDemo(ex.dataset.ex,ex.dataset.d);return}
  const id=e.target.id;
  if(id==='go')openPlayer();
  if(id==='gorun')linkRun(state.sel);
@@ -102,12 +103,33 @@ function logSession(i,extra){
  return id;
 }
 
+/* Ficha de ejercicio y biblioteca */
+function openDemo(name,det){
+ const x=R.info(name);
+ $('dh').textContent=name;
+ $('dfig').innerHTML=FIG.svg(name,{anim:true})||'<p class="ddet">Sin animación para este paso.</p>';FIG.start($('dfig'));
+ $('dmeta').innerHTML=x?`<span class="chip cF">${esc(x.cat)}</span><span class="chip cX">${esc(x.mus)}</span><span class="chip cX">${esc(x.eq)}</span>`:'';
+ $('dtip').textContent=x?x.t:(det||'');
+ $('ddet').textContent=det&&x?'En tu sesión: '+det:'';
+ $('demo').hidden=false;
+}
+$('dclose').addEventListener('click',()=>{$('demo').hidden=true;$('dfig').innerHTML=''});
+let libCat='brazo';
+const LCATS=['brazo','pierna','empuje','tiron','core','cardio','calent','estira','movil'];
+function renderLib(){
+ $('libcats').innerHTML=LCATS.map(c=>`<button type="button" data-c="${c}" aria-pressed="${c===libCat}">${R.CATN[c]}</button>`).join('');
+ const EQN={c:'Sin material',m:'Mancuernas',b:'Banda',g:'Gimnasio'};
+ $('libgrid').innerHTML=R.LIB.filter(x=>x.c===libCat).map(x=>`<button type="button" data-ex="${esc(x.n)}"><span class="th">${FIG.svg(x.n)}</span><b>${esc(x.n)}</b><small>${[...x.e].map(e=>EQN[e]).join(' o ')}</small></button>`).join('');
+}
+$('libcats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){libCat=b.dataset.c;renderLib()}});
+$('libgrid').addEventListener('click',e=>{const b=e.target.closest('[data-ex]');if(b)openDemo(b.dataset.ex,'')});
+
 /* Temporizador de sesión */
 const P={on:false,steps:[],i:0,left:0,end:0,paused:false,tm:0,day:-1,fin:false,entry:null};
 function openPlayer(){
  const d=week[state.sel];if(!d)return;
  unlockAudio();WL.on();
- Object.assign(P,{on:true,steps:d.steps,i:0,paused:false,day:state.sel,fin:false,entry:null});
+ Object.assign(P,{on:true,steps:d.steps,i:0,paused:false,day:state.sel,fin:false,entry:null,fig:null});
  $('player').hidden=false;go(0);
 }
 function closePlayer(){P.on=false;clearInterval(P.tm);$('player').hidden=true;if(!T.on)WL.off()}
@@ -131,7 +153,9 @@ function draw(){
  $('pc').textContent=`Paso ${P.i+1} de ${P.steps.length}`;
  $('pp').style.width=(P.i/P.steps.length*100)+'%';
  $('pk').textContent=s.k;$('pn').textContent=s.n;$('pd').textContent=s.d;
- $('ring').hidden=false;$('prate').hidden=true;
+ $('ring').hidden=false;$('prate').hidden=true;$('pt').hidden=false;
+ if(P.fig!==s.n){P.fig=s.n;$('pfig').innerHTML=FIG.svg(s.n,{anim:true});FIG.start($('pfig'))}
+ FIG.pause($('pfig'),!!(s.s&&P.paused));
  $('pt').textContent=s.s?mmss(P.left):'A tu ritmo';
  $('pt').style.fontSize=s.s?'':'clamp(30px,9vw,44px)';
  $('arc').style.strokeDashoffset=s.s?565.5*(1-P.left/s.s):0;
@@ -146,7 +170,7 @@ function finish(){
  renderWeek();renderDetail();
  $('pc').textContent='Sesión completada';$('pp').style.width='100%';
  $('pk').textContent='¡Buen trabajo!';$('pn').textContent=week[P.day].title;$('pd').textContent='Hidrátate y apunta cómo te has sentido.';
- $('ring').hidden=true;$('pnext').textContent='';$('ppause').hidden=true;$('pnextb').textContent='Cerrar';
+ $('ring').hidden=true;$('pt').hidden=true;$('pfig').innerHTML='';P.fig=null;$('pnext').textContent='';$('ppause').hidden=true;$('pnextb').textContent='Cerrar';
  $('prate').hidden=false;$('prate').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false'));
 }
 function togglePause(){const s=P.steps[P.i];if(!s?.s||P.fin)return;if(P.paused){P.end=Date.now()+P.left*1000;P.paused=false}else P.paused=true;draw()}
@@ -374,7 +398,7 @@ document.addEventListener('keydown',e=>{
  else if(e.key==='ArrowLeft'&&!P.fin&&P.i>0)go(P.i-1);
 });
 
-renderForm();build();rctl();
+renderForm();build();rctl();renderLib();
 const live=load(VKEY,null);
 if(live&&live.segs){Object.assign(T,{segs:live.segs,dist:live.dist||0,acc:live.acc||0,splits:live.splits||[],title:live.title||'',day:live.day??null,startAt:live.startAt||Date.now()});openSummary(true)}
 if(DEMO)toast('Modo demostración: GPS simulado');

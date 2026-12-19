@@ -5,7 +5,7 @@ const PAT={2:[0,3],3:[0,2,4],4:[0,1,3,5],5:[0,1,2,4,5],6:[0,1,2,3,4,5]};
 const EQ={c:'c',m:'cm',b:'cb',g:'cmbg'};
 const BUD={20:[5,12,3],30:[7,19,4],45:[8,31,6],60:[10,42,8]};
 const TYPE={F:'Fuerza',C:'Circuito',R:'Trote',M:'Movilidad'};
-const DEF={goal:'res',lvl:'int',days:3,min:30,eq:'c',jogWarm:true,runs:true};
+const DEF={goal:'res',focus:'eq',lvl:'int',days:3,min:30,eq:'c',jogWarm:true,runs:true};
 
 const EX=`Sentadilla|c|pierna|Rodillas en la línea de los pies
 Zancada alterna|c|pierna|Tronco erguido, rodilla trasera cerca del suelo
@@ -20,15 +20,32 @@ Sentadilla con barra|g|pierna|Baja hasta paralelo con control
 Prensa de piernas|g|pierna|No bloquees las rodillas arriba
 Sentadilla con banda|b|pierna|Banda bajo los pies, sobre los hombros
 Paso lateral con banda|b|pierna|Banda en las rodillas, cadera baja
+Sentadilla sumo|cm|pierna|Pies abiertos, rodillas hacia fuera
+Zancada lateral|c|pierna|Cadera atrás, pie de apoyo plano
+Sentadilla isométrica en pared|c|pierna|Rodillas a 90 grados, espalda en la pared|iso
 Flexiones|c|empuje|Apoya las rodillas si hace falta
-Fondos en silla|c|empuje|Codos hacia atrás, no hacia fuera
+Fondos en silla|c|brazo|Codos hacia atrás, no hacia fuera
 Flexión en pica|c|empuje|Cadera alta, cabeza entre las manos
-Flexiones diamante|c|empuje|Manos juntas bajo el pecho
+Flexiones diamante|c|brazo|Manos juntas bajo el pecho
 Press de hombro con mancuernas|m|empuje|Abdomen firme, no arquees
 Press de suelo con mancuernas|m|empuje|Codos a 45 grados
 Press de banca|g|empuje|Escápulas juntas en el banco
 Press militar con barra|g|empuje|Glúteos apretados
 Press de pecho con banda|b|empuje|Banda anclada detrás de ti
+Flexiones abiertas|c|empuje|Manos más anchas que los hombros
+Flexiones inclinadas|c|empuje|Manos sobre una silla firme o un banco
+Curl de bíceps|m|brazo|Codos pegados al cuerpo, sin balanceo
+Curl martillo|m|brazo|Palmas mirando hacia dentro
+Curl con banda|b|brazo|Banda bajo los pies, sube controlando
+Curl con barra|g|brazo|Espalda quieta, baja en dos segundos
+Curl isométrico con toalla|c|brazo|Pisa la toalla y tira hacia arriba 3 segundos
+Extensión de tríceps sobre la cabeza|m|brazo|Codos apuntando al techo
+Patada de tríceps|m|brazo|Brazo pegado al cuerpo, estira del todo
+Extensión de tríceps con banda|b|brazo|Banda anclada arriba, codos quietos
+Jalón de tríceps en polea|g|brazo|Codos pegados, aprieta abajo
+Elevación lateral|mb|brazo|Sube solo hasta la altura de los hombros
+Elevación frontal|m|brazo|Brazos casi rectos, sin impulso
+Plancha a flexión|c|brazo|Pasa de antebrazos a manos sin girar la cadera
 Remo invertido bajo mesa|c|tiron|Cuerpo recto como una tabla
 Superman|c|tiron|Pausa de un segundo arriba
 Remo con toalla en puerta|c|tiron|Toalla firme en el pomo, inclina el cuerpo
@@ -44,6 +61,10 @@ Plancha lateral|c|core|Cambia de lado a mitad de tiempo
 Escaladores|c|core|Cadera estable, ritmo constante
 Bicho muerto|c|core|Zona lumbar pegada al suelo
 Press Pallof con banda|b|core|Resiste el giro, brazos estirados
+Abdominales|c|core|Despega los hombros sin tirar del cuello
+Giro ruso|cm|core|Apoya los pies si estás empezando
+Elevación de piernas|c|core|Baja lento sin arquear la espalda
+Plancha con toque de hombro|c|core|Pies abiertos para no balancear la cadera
 Jumping jacks|c|cardio|Aterriza suave
 Burpees|c|cardio|Sin salto si estás empezando
 Skipping en el sitio|c|cardio|Rodillas a la altura de la cadera
@@ -51,7 +72,10 @@ Saltos de sentadilla|c|cardio|Amortigua al caer
 Thrusters con mancuernas|m|cardio|Sentadilla y press en un solo gesto
 Swing con mancuerna|m|cardio|La fuerza sale de la cadera
 Remo ergómetro|g|cardio|Piernas, tronco, brazos
-Sprint en bicicleta estática|g|cardio|Resistencia media, cadencia alta`.split('\n').map(l=>{const[n,e,c,t]=l.split('|');return{n,e,c,t}});
+Sprint en bicicleta estática|g|cardio|Resistencia media, cadencia alta
+Saltar la comba|c|cardio|Sin comba también vale: simula el giro
+Boxeo de sombra|c|cardio|Golpes rápidos con la guardia alta
+Zancadas con salto|c|cardio|Aterriza suave y sin tocar el suelo con la rodilla`.split('\n').map(l=>{const[n,e,c,t,f]=l.split('|');return{n,e,c,t,iso:f==='iso'}});
 
 const DRILLS={
  R:['Skipping bajo','Talones al glúteo','Balanceo de piernas adelante y atrás','Balanceo lateral de piernas','Zancada con rotación','Círculos de cadera','Elevación de rodillas caminando'],
@@ -62,9 +86,10 @@ const STRETCH=['Cuádriceps de pie','Isquiotibiales sentado','Gemelos en la pare
 const FLOWS=['Gato-vaca','Estiramiento del corredor con rotación','Sentadilla profunda sostenida','Rotación torácica en cuadrupedia','90/90 de cadera','Perro boca abajo a cobra','Puente de glúteo lento','Bicho muerto lento','Balanceo de piernas','Plancha con toque de hombro'];
 const SCH={fue:{ini:[3,'8-10',75],int:[4,'6-8',90],ava:[5,'5',120]},res:{ini:[2,'12',45],int:[3,'12-15',45],ava:[3,'15-20',40]}};
 const CORE_S={ini:30,int:40,ava:45};
+const CC={eq:['cardio','pierna','empuje','core','cardio','tiron'],arm:['cardio','brazo','pierna','brazo','cardio','core'],leg:['cardio','pierna','pierna','core','cardio','pierna'],core:['cardio','core','pierna','core','cardio','empuje']};
 const CIR={ini:[30,30],int:[40,20],ava:[45,15]};
-const SPLIT={F:['pierna','empuje','tiron','core','pierna','empuje','tiron'],L:['pierna','pierna','core','pierna','pierna','core','pierna'],U:['empuje','tiron','empuje','tiron','core','empuje','tiron']};
-const SPLITN={F:'Cuerpo completo',L:'Tren inferior',U:'Tren superior'};
+const SPLIT={A:['brazo','brazo','empuje','brazo','tiron','core','brazo'],K:['core','pierna','core','empuje','core','tiron','core'],F:['pierna','empuje','tiron','core','pierna','empuje','tiron'],L:['pierna','pierna','core','pierna','pierna','core','pierna'],U:['empuje','tiron','empuje','tiron','core','empuje','tiron']};
+const SPLITN={A:'Brazos y hombros',K:'Abdomen y core',F:'Cuerpo completo',L:'Tren inferior',U:'Tren superior'};
 
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const shuffle=(r,a)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -106,7 +131,7 @@ function strength(r,S,split,m){
  const used=[];SPLIT[split].slice(0,n).forEach(c=>used.push(pickEx(r,c,S.eq,used)));
  const it=[],st=[],K='Bloque principal',cs=CORE_S[S.lvl];
  used.forEach((x,j)=>{
-  const core=x.c==='core';
+  const core=x.c==='core'||x.iso;
   it.push({n:x.n,i:x.t,d:core?`${sets} × ${cs} s`:`${sets} × ${reps} · descanso ${rest} s`});
   for(let i=0;i<sets;i++){
    st.push({n:x.n,d:`Serie ${i+1} de ${sets} · ${core?cs+' s':reps+' repeticiones'} · ${x.t}`,s:core?cs:0,k:K});
@@ -118,7 +143,7 @@ function strength(r,S,split,m){
 
 function circuit(r,S,m){
  const[wk,rs]=CIR[S.lvl];
- const used=[];['cardio','pierna','empuje','core','cardio','tiron'].forEach(c=>used.push(pickEx(r,c,S.eq,used)));
+ const used=[];CC[S.focus||'eq'].forEach(c=>used.push(pickEx(r,c,S.eq,used)));
  const rounds=clamp(Math.floor((m*60+60)/(used.length*(wk+rs)+60)),2,6);
  const it=[{n:`${rounds} rondas`,d:'1 min de descanso entre rondas'}],st=[],K='Bloque principal';
  used.forEach(x=>it.push({n:x.n,i:x.t,d:`${wk} s · pausa ${rs} s`}));
@@ -164,15 +189,17 @@ function plan(S,seed){
  if(S.goal==='res'){c.R=S.runs?Math.ceil(n/2):0;c.C=S.runs?0:Math.ceil(n/2);c.F=n-c.R-c.C}
  if(S.goal==='gra'){c.C=Math.ceil(n/2);c.R=S.runs?n-c.C:0;c.F=n-c.C-c.R}
  if(S.goal==='mov'){c.R=S.runs?Math.floor(n/2):0;c.M=n-c.R}
+ if((S.focus||'eq')!=='eq'&&c.F===0){const k=['C','R','M'].sort((a,b)=>c[b]-c[a])[0];if(c[k]>0){c[k]--;c.F++}}
  const order=[];let prev='';
  for(let i=0;i<n;i++){const ks=Object.keys(c).filter(k=>c[k]>0).sort((a,b)=>c[b]-c[a]);const k=ks.find(k=>k!==prev)||ks[0];order.push(k);c[k]--;prev=k}
  const nF=order.filter(t=>t==='F').length;
- const splits=S.goal==='fue'&&nF>=3?['L','U','F']:['F'];
+ const FS={arm:['A','F','A','U'],leg:['L','F','L','U'],core:['K','F','K','U']}[S.focus];
+ const splits=FS?(nF>1?FS:[FS[0]]):S.goal==='fue'&&nF>=3?['L','U','F']:['F'];
  let fi=0,ri=0;const[w,m,cd]=BUD[S.min];
  const week=Array(7).fill(null);
  order.forEach((t,i)=>{
   let M,key='G';
-  if(t==='F'){const sp=splits[fi%splits.length];M=strength(r,S,sp,m);key=sp==='F'?'G':sp;if(splits.length===1&&nF>1)M.title+=' '+'AB'[fi%2];fi++}
+  if(t==='F'){const sp=splits[fi%splits.length];M=strength(r,S,sp,m);key={F:'G',A:'U',K:'G'}[sp]||sp;if(splits.length===1&&nF>1)M.title+=' '+'AB'[fi%2];fi++}
   if(t==='C')M=circuit(r,S,m);
   if(t==='R'){M=run(r,S,m,ri++);key='R'}
   if(t==='M')M=mobility(r,S,m);
@@ -185,10 +212,21 @@ const mins=st=>Math.round(st.reduce((a,x)=>a+(x.s||40),0)/60);
 
 const GROUPS=[
  {k:'goal',l:'Objetivo',o:[['fue','Fuerza'],['res','Resistencia'],['gra','Perder grasa'],['mov','Movilidad']]},
+ {k:'focus',l:'Enfoque',o:[['eq','Equilibrado'],['arm','Brazos'],['leg','Piernas'],['core','Abdomen']]},
  {k:'lvl',l:'Nivel',o:[['ini','Principiante'],['int','Intermedio'],['ava','Avanzado']]},
  {k:'days',l:'Días por semana',o:[[2,'2'],[3,'3'],[4,'4'],[5,'5'],[6,'6']]},
  {k:'min',l:'Minutos por sesión',o:[[20,'20'],[30,'30'],[45,'45'],[60,'60']]},
  {k:'eq',l:'Equipo',o:[['c','Peso corporal'],['m','Mancuernas'],['b','Bandas'],['g','Gimnasio']]}];
 
-window.R={DAYS,TYPE,DEF,GROUPS,plan,mins,fmt,mmss,clamp};
+const CATN={brazo:'Brazos',pierna:'Piernas',empuje:'Pecho y hombros',tiron:'Espalda',core:'Abdomen',cardio:'Cardio',calent:'Calentamiento',estira:'Estiramientos',movil:'Movilidad'};
+const MUS={brazo:'Bíceps, tríceps y hombros',pierna:'Piernas y glúteos',empuje:'Pecho, hombros y tríceps',tiron:'Espalda y bíceps',core:'Abdomen y zona media',cardio:'Cuerpo entero y corazón',calent:'Calentamiento dinámico',estira:'Estiramiento',movil:'Movilidad articular'};
+const EQN={c:'Sin material',m:'Mancuernas',b:'Banda elástica',g:'Gimnasio'};
+const uniq=a=>[...new Set(a)];
+const LIB=[...EX.map(x=>({n:x.n,c:x.c,t:x.t,e:x.e})),
+ ...uniq(Object.values(DRILLS).flat()).map(n=>({n,c:'calent',t:'Movimiento controlado, amplitud progresiva',e:'c'})),
+ ...STRETCH.map(n=>({n,c:'estira',t:'Respira hondo y mantén sin rebotes',e:'c'})),
+ ...FLOWS.map(n=>({n,c:'movil',t:'Lento y con buena respiración',e:'c'}))];
+const info=n=>{const x=LIB.find(x=>x.n===n);return x?{...x,cat:CATN[x.c],mus:MUS[x.c],eq:[...x.e].map(e=>EQN[e]).join(' o ')}:null};
+
+window.R={DAYS,TYPE,DEF,GROUPS,plan,mins,fmt,mmss,clamp,LIB,CATN,info};
 })();

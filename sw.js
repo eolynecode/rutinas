@@ -1,6 +1,6 @@
 /* Guarda la app para que abra sin conexión. Sube VERSION al cambiar archivos. */
-const VERSION='rutinas-v1';
-const SHELL=['./','index.html','rutinas.js','app.js','manifest.webmanifest','icons/icon-180.png','icons/icon-192.png',
+const VERSION='rutinas-v2';
+const SHELL=['./','index.html','rutinas.js','figuras.js','app.js','manifest.webmanifest','icons/icon-180.png','icons/icon-192.png',
  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js','https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION&&k!=='tiles').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
