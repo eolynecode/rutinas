@@ -2,7 +2,10 @@
 const {DAYS,TYPE,DEF,GROUPS,plan,mins,fmt,mmss,clamp}=R;
 const $=id=>document.getElementById(id);
 const SKEY='rm.state.v1',LKEY='rm.log.v1',VKEY='rm.live.v1';
+const VERSION='4 · 20 dic 2026';
 const DEMO=/^#demo(\d*)$/.exec(location.hash),DF=DEMO?(+DEMO[1]||1):1;
+const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(/mac/i.test(navigator.platform)&&navigator.maxTouchPoints>1);
+const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const FEEL=['','Fácil','Bien','Duro','Muy duro'];
 const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const TOGS=[['jogWarm','Trote en el calentamiento'],['runs','Incluir días de trote']];
@@ -25,6 +28,9 @@ let ac=null;
 function unlockAudio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume?.()}catch(e){ac=null}}
 function beep(f,len){try{if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+len);o.start();o.stop(ac.currentTime+len)}catch(e){}}
 function say(t){try{if(!$('voice').checked||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';const v=speechSynthesis.getVoices().find(v=>/^es/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+/* Vibración: Android usa vibrate; iPhone (iOS 18+) usa el truco del interruptor nativo */
+let hapt=null;
+function buzz(p=15){try{if(navigator.vibrate){navigator.vibrate(p);return}if(IOS){if(!hapt){hapt=document.createElement('label');hapt.hidden=true;hapt.innerHTML='<input type="checkbox" switch>';document.body.appendChild(hapt)}hapt.click()}}catch(e){}}
 const sayTime=s=>{s=Math.round(s);const m=Math.floor(s/60),x=s%60;return(m?m+(m===1?' minuto':' minutos'):'')+(m&&x?' ':'')+(x?x+' segundos':'')};
 const WL={lock:null,async on(){try{if('wakeLock' in navigator&&!this.lock){this.lock=await navigator.wakeLock.request('screen');this.lock.addEventListener('release',()=>this.lock=null)}}catch(e){}},off(){try{this.lock?.release()}catch(e){}this.lock=null}};
 
@@ -38,17 +44,31 @@ function saveLog(){if(!store(LKEY,LOG))toast('No queda espacio. Haz una copia de
 
 /* Pestañas */
 let view='plan';
+const scrollMem={};
 function show(v){
+ if(v===view&&v!=='run'){$('main').scrollTo({top:0,behavior:'smooth'});return}
+ scrollMem[view]=$('main').scrollTop;
  view=v;
  for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',String(b.dataset.v===v));
  for(const s of['plan','run','prog'])$('v-'+s).hidden=s!==v;
  $('ttl').textContent={plan:'Plan de la semana',run:T.title||'Correr',prog:'Tu progreso'}[v];
- $('main').scrollTop=0;
+ $('main').scrollTop=scrollMem[v]||0;
  if(v==='run'){initMap();startWatch();setTimeout(()=>map&&map.invalidateSize(),50)}
  else if(!T.on)stopWatch();
  if(v==='prog')renderHist();
 }
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
+
+/* Capas (temporizador, fichas): el botón atrás de Android y el gesto atrás las cierran */
+const OV=[];
+function ovOpen(id){if(OV.includes(id))return;OV.push(id);try{history.pushState({ov:id},'')}catch(e){}}
+function ovDo(id){const i=OV.lastIndexOf(id);if(i>=0)OV.splice(i,1);({player:closePlayer,entry:closeEntry,demo:closeDemo})[id]()}
+function ovClose(id){if(OV[OV.length-1]===id&&history.state?.ov===id)history.back();else ovDo(id)}
+addEventListener('popstate',()=>{
+ const id=OV[OV.length-1];if(!id)return;
+ if(id==='entry'&&draft){try{history.pushState({ov:id},'')}catch(e){}toast('Guarda o descarta la carrera');return}
+ ovDo(id);
+});
 
 /* Plan */
 function renderForm(){
@@ -111,9 +131,10 @@ function openDemo(name,det){
  $('dmeta').innerHTML=x?`<span class="chip cF">${esc(x.cat)}</span><span class="chip cX">${esc(x.mus)}</span><span class="chip cX">${esc(x.eq)}</span>`:'';
  $('dtip').textContent=x?x.t:(det||'');
  $('ddet').textContent=det&&x?'En tu sesión: '+det:'';
- $('demo').hidden=false;
+ $('demo').hidden=false;ovOpen('demo');
 }
-$('dclose').addEventListener('click',()=>{$('demo').hidden=true;$('dfig').innerHTML=''});
+function closeDemo(){$('demo').hidden=true;$('dfig').innerHTML=''}
+$('dclose').addEventListener('click',()=>ovClose('demo'));
 let libCat='brazo';
 const LCATS=['brazo','pierna','empuje','tiron','core','cardio','calent','estira','movil'];
 function renderLib(){
@@ -130,7 +151,7 @@ function openPlayer(){
  const d=week[state.sel];if(!d)return;
  unlockAudio();WL.on();
  Object.assign(P,{on:true,steps:d.steps,i:0,paused:false,day:state.sel,fin:false,entry:null,fig:null});
- $('player').hidden=false;go(0);
+ $('player').hidden=false;ovOpen('player');go(0);
 }
 function closePlayer(){P.on=false;clearInterval(P.tm);$('player').hidden=true;if(!T.on)WL.off()}
 function go(i){
@@ -139,7 +160,7 @@ function go(i){
  P.i=clamp(i,0,P.steps.length-1);P.fin=false;
  const s=P.steps[P.i];P.left=s.s;P.paused=false;
  if(s.s){P.end=Date.now()+s.s*1000;P.tm=setInterval(tick,200)}
- if(P.i>0)beep(s.rest?440:880,.25);
+ if(P.i>0){beep(s.rest?440:880,.25);buzz(s.rest?10:25)}
  draw();
 }
 function tick(){
@@ -165,7 +186,7 @@ function draw(){
  $('pprev').disabled=P.i===0;
 }
 function finish(){
- clearInterval(P.tm);P.fin=true;beep(988,.6);
+ clearInterval(P.tm);P.fin=true;beep(988,.6);buzz([30,60,30]);
  if(!state.done.d[P.day])logSession(P.day);P.entry=state.done.d[P.day];
  renderWeek();renderDetail();
  $('pc').textContent='Sesión completada';$('pp').style.width='100%';
@@ -174,9 +195,9 @@ function finish(){
  $('prate').hidden=false;$('prate').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false'));
 }
 function togglePause(){const s=P.steps[P.i];if(!s?.s||P.fin)return;if(P.paused){P.end=Date.now()+P.left*1000;P.paused=false}else P.paused=true;draw()}
-$('pclose').addEventListener('click',closePlayer);
+$('pclose').addEventListener('click',()=>ovClose('player'));
 $('pprev').addEventListener('click',()=>go(P.i-1));
-$('pnextb').addEventListener('click',()=>P.fin?closePlayer():go(P.i+1));
+$('pnextb').addEventListener('click',()=>P.fin?ovClose('player'):go(P.i+1));
 $('ppause').addEventListener('click',togglePause);
 $('prate').addEventListener('click',e=>{const f=+e.target.dataset?.f;if(!f)return;const x=LOG[P.entry];if(x){x.feel=f;saveLog()}$('prate').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===e.target)))});
 
@@ -215,7 +236,7 @@ function onPos(p){
  if(last){const d=hav(last,pt),dt=(now-last[2])/1000;if(d<4)return;if(dt>0&&d/dt>9*DF)return;T.dist+=d}
  seg.push([pt[0],pt[1],now]);
  lines[lines.length-1]?.addLatLng(pt);
- while(Math.floor(T.dist/1000)>T.splits.length){const e=elapsed(),s=(e-T.lastSplit)/1000;T.splits.push(Math.round(s));T.lastSplit=e;say(`Kilómetro ${T.splits.length}. Ritmo ${sayTime(s)} por kilómetro.`);beep(880,.3);renderSplits()}
+ while(Math.floor(T.dist/1000)>T.splits.length){const e=elapsed(),s=(e-T.lastSplit)/1000;T.splits.push(Math.round(s));T.lastSplit=e;say(`Kilómetro ${T.splits.length}. Ritmo ${sayTime(s)} por kilómetro.`);beep(880,.3);buzz([20,40,20]);renderSplits()}
 }
 const elapsed=()=>T.acc+(T.on&&!T.paused?Date.now()-T.res:0);
 function curPace(){
@@ -268,18 +289,18 @@ function startRun(){
  lines.forEach(l=>l&&l.remove());lines=[];newLine();
  $('splits').innerHTML='';startWatch();follow=true;
  T.tm=setInterval(tickRun,500);tickRun();rctl();
- say(T.script?'Empezamos. '+T.title:'Empezamos');
+ say(T.script?'Empezamos. '+T.title:'Empezamos');buzz(30);
 }
 function pauseRun(){
  if(T.paused){T.res=Date.now();T.paused=false;T.segs.push([]);newLine();say('Seguimos')}
  else{T.acc+=Date.now()-T.res;T.paused=true;say('Pausa')}
- rctl();tickRun();
+ rctl();tickRun();buzz(20);
 }
 function stopRun(){
  if(!T.paused)T.acc+=Date.now()-T.res;
  T.on=false;T.paused=false;clearInterval(T.tm);WL.off();
  if(view!=='run')stopWatch();
- say('Carrera terminada');rctl();openSummary(false);
+ say('Carrera terminada');buzz([30,60,30]);rctl();openSummary(false);
 }
 function resetRun(){
  localStorage.removeItem(VKEY);
@@ -319,27 +340,27 @@ function openSummary(recovered){
  curId=null;
  $('eh').textContent=recovered?'Carrera recuperada':'Carrera terminada';
  $('eb').innerHTML=`${recovered?'<p class="rnote">La app se cerró durante una carrera. Esto es lo que se llegó a guardar.</p>':''}<p><span class="chip cR">Trote</span> ${esc(draft.title)}</p>${statsHtml(draft)}<div id="smap"></div>${splitsHtml(draft.splits)}${feelHtml(0)}${T.script?'<p class="rnote">No olvides los estiramientos de la vuelta a la calma.</p>':''}<div class="acts" style="margin-top:12px"><button class="btn pri" id="esave" type="button">Guardar carrera</button><button class="btn" id="edisc" type="button">Descartar</button></div>`;
- $('entry').hidden=false;sheetMap(draft.route);
+ $('entry').hidden=false;ovOpen('entry');sheetMap(draft.route);
 }
 function openEntry(id){
  const e=LOG[id];if(!e)return;curId=id;draft=null;pendingDel=null;
  $('eh').textContent=e.title||'Sesión';
  const route=e.route?.length&&e.route.some(s=>s.length);
  $('eb').innerHTML=`<p><span class="chip c${esc(e.type)}">${esc(TYPE[e.type]||'')}</span> ${esc(short(e.date))} · ${+e.mins||0} min</p>${e.km!=null?statsHtml(e):''}${route?'<div id="smap"></div>':''}${splitsHtml(e.splits)}${feelHtml(e.feel)}<div class="acts" style="margin-top:12px">${route?'<button class="btn" id="egpx" type="button">Exportar GPX</button>':''}<button class="btn" id="edel" type="button">Borrar</button></div>`;
- $('entry').hidden=false;if(route)sheetMap(e.route);
+ $('entry').hidden=false;ovOpen('entry');if(route)sheetMap(e.route);
 }
 function closeEntry(){$('entry').hidden=true;if(smap){smap.remove();smap=null}}
-$('eclose').addEventListener('click',()=>{if(draft){toast('Guarda o descarta la carrera');return}closeEntry()});
+$('eclose').addEventListener('click',()=>{if(draft){toast('Guarda o descarta la carrera');return}ovClose('entry')});
 $('eb').addEventListener('click',e=>{
  const t=e.target,id=t.id,f=+t.dataset?.f;
  if(f){if(draft)draft.feel=f;else if(LOG[curId]){LOG[curId].feel=f;saveLog();renderHist()}$('efeel').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===t)))}
  if(id==='esave'){
   const nid='l'+draft.ts,day=draft.day;delete draft.day;LOG[nid]=draft;saveLog();
   if(day!=null&&week[day]&&!state.done.d[day]){state.done.d[day]=nid;save();renderWeek();renderDetail()}
-  draft=null;resetRun();closeEntry();toast('Carrera guardada');show('prog');
+  draft=null;resetRun();ovClose('entry');toast('Carrera guardada');show('prog');
  }
- if(id==='edisc'){if(pendingDel!=='draft'){pendingDel='draft';t.textContent='Toca otra vez para descartar';return}draft=null;resetRun();closeEntry();toast('Carrera descartada')}
- if(id==='edel'){if(pendingDel!==curId){pendingDel=curId;t.textContent='Toca otra vez para borrar';return}delete LOG[curId];for(const k in state.done.d)if(state.done.d[k]===curId)delete state.done.d[k];saveLog();save();renderWeek();renderDetail();closeEntry();renderHist();toast('Sesión borrada')}
+ if(id==='edisc'){if(pendingDel!=='draft'){pendingDel='draft';t.textContent='Toca otra vez para descartar';return}draft=null;resetRun();ovClose('entry');toast('Carrera descartada')}
+ if(id==='edel'){if(pendingDel!==curId){pendingDel=curId;t.textContent='Toca otra vez para borrar';return}delete LOG[curId];for(const k in state.done.d)if(state.done.d[k]===curId)delete state.done.d[k];saveLog();save();renderWeek();renderDetail();ovClose('entry');renderHist();toast('Sesión borrada')}
  if(id==='egpx')shareFile(`ruta-${LOG[curId].date}.gpx`,gpx(LOG[curId]),'application/gpx+xml');
 });
 function gpx(e){
@@ -349,13 +370,14 @@ function gpx(e){
 }
 async function shareFile(name,text,type){
  const f=new File([text],name,{type});
- try{if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f],title:name});return}}catch(e){if(e.name==='AbortError')return}
+ try{if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f],title:name});return true}}catch(e){if(e.name==='AbortError')return false}
  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 }
 
 /* Progreso */
 function renderHist(){
  const H=Object.entries(LOG).map(([id,e])=>({...e,id})).filter(e=>e&&e.date).sort((a,b)=>b.ts-a.ts);
+ renderCare(H.length);
  if(!H.length){$('hb').innerHTML='<div class="empty">Aún no hay sesiones. Termina una sesión con el temporizador, sal a correr con el GPS o marca un día como hecho, y aquí verás tu racha, tus kilómetros y tus minutos por semana.</div>';return}
  const tw=monday(new Date()),byW={};
  H.forEach(e=>{const k=monday(e.date);(byW[k]=byW[k]||{F:0,R:0,C:0,M:0,n:0});if(e.type in TYPE)byW[k][e.type]+=(+e.mins||0);byW[k].n++});
@@ -375,7 +397,17 @@ function renderHist(){
  <div class="card"><h3>Últimas sesiones</h3><ul class="rec">${H.slice(0,30).map(e=>`<li><button type="button" data-id="${esc(e.id)}"><span class="dt">${esc(short(e.date))}</span><span>${esc(e.title)}<small>${esc(TYPE[e.type]||'')} · ${e.km!=null?km2(e.km*1000)+' km · ':''}${+e.mins||0} min${FEEL[e.feel]?' · '+FEEL[e.feel]:''}</small></span><span class="go">›</span></button></li>`).join('')}</ul></div></div>`;
 }
 $('hb').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)openEntry(b.dataset.id)});
-$('bk').addEventListener('click',()=>shareFile(`rutinas-copia-${dstr(new Date())}.json`,JSON.stringify({v:1,state,log:LOG}),'application/json'));
+/* Cuidado de los datos */
+let persisted=null;
+async function protectData(){try{if(!navigator.storage?.persist)return;persisted=await navigator.storage.persisted();if(!persisted&&Object.keys(LOG).length)persisted=await navigator.storage.persist();renderCare(Object.keys(LOG).length)}catch(e){}}
+function renderCare(n){
+ const old=!state.bk||Date.now()-state.bk>30*864e5;
+ $('care').innerHTML=(n>=5&&old?`<div class="notice"><p><strong>Haz una copia de seguridad.</strong> ${state.bk?'La última fue hace más de un mes.':'Aún no has guardado ninguna.'} Tus datos solo están en este teléfono.</p><button class="btn pri" type="button" data-a="bk">Guardar copia</button></div>`:'');
+ $('ver').textContent=`Versión ${VERSION} · ${persisted?'datos protegidos por el sistema':'el sistema podría borrar datos si falta espacio'}`;
+}
+$('care').addEventListener('click',e=>{if(e.target.dataset.a==='bk')backup()});
+function backup(){shareFile(`rutinas-copia-${dstr(new Date())}.json`,JSON.stringify({v:1,state,log:LOG}),'application/json').then(ok=>{if(ok!==false){state.bk=Date.now();save();renderHist()}})}
+$('bk').addEventListener('click',backup);
 $('rs').addEventListener('click',()=>$('rsf').click());
 $('rsf').addEventListener('change',async e=>{
  const f=e.target.files[0];if(!f)return;
@@ -392,15 +424,42 @@ document.addEventListener('visibilitychange',()=>{
 addEventListener('beforeunload',e=>{if(T.on){e.preventDefault();e.returnValue=''}});
 document.addEventListener('keydown',e=>{
  if(!P.on)return;
- if(e.key==='Escape')closePlayer();
+ if(e.key==='Escape')ovClose('player');
  else if(e.key===' '){e.preventDefault();togglePause()}
  else if(e.key==='ArrowRight'&&!P.fin)go(P.i+1);
  else if(e.key==='ArrowLeft'&&!P.fin&&P.i>0)go(P.i-1);
 });
 
 renderForm();build();rctl();renderLib();
+/* Instalación: Android ofrece su propio aviso; en iPhone se explica cómo */
+let installEv=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;renderInstall()});
+addEventListener('appinstalled',()=>{installEv=null;renderInstall();toast('App instalada')});
+function renderInstall(){
+ const box=$('install');
+ if(STANDALONE||state.noInst){box.innerHTML='';return}
+ if(installEv)box.innerHTML='<div class="notice"><p><strong>Instala la app</strong> para abrirla desde la pantalla de inicio, a pantalla completa y sin conexión.</p><div class="acts"><button class="btn pri" type="button" data-a="inst">Instalar</button><button class="btn" type="button" data-a="no">Ahora no</button></div></div>';
+ else if(IOS)box.innerHTML='<div class="notice"><p><strong>Instálala en tu iPhone:</strong> toca Compartir y luego «Añadir a pantalla de inicio». Así funciona a pantalla completa y el GPS va mejor.</p><div class="acts"><button class="btn" type="button" data-a="no">Entendido</button></div></div>';
+ else box.innerHTML='';
+}
+$('install').addEventListener('click',async e=>{const a=e.target.dataset.a;if(a==='inst'&&installEv){installEv.prompt();await installEv.userChoice.catch(()=>{});installEv=null;renderInstall()}if(a==='no'){state.noInst=1;save();renderInstall()}});
+renderInstall();
+/* Atajos del icono (Android): #run y #prog */
+if(location.hash==='#run')show('run');else if(location.hash==='#prog')show('prog');
 const live=load(VKEY,null);
 if(live&&live.segs){Object.assign(T,{segs:live.segs,dist:live.dist||0,acc:live.acc||0,splits:live.splits||[],title:live.title||'',day:live.day??null,startAt:live.startAt||Date.now()});openSummary(true)}
 if(DEMO)toast('Modo demostración: GPS simulado');
-if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* Actualizaciones: busca versión nueva al volver a la app y avisa */
+function updReady(){
+ const b=$('upd');b.hidden=false;
+ b.onclick=()=>{if(T.on){toast('Termina la carrera para actualizar');return}location.reload()};
+}
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
+ const hadCtl=!!navigator.serviceWorker.controller;
+ navigator.serviceWorker.register('sw.js').then(reg=>{
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});
+ }).catch(()=>{});
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtl)updReady()});
+}
+protectData();
 })();
