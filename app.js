@@ -401,11 +401,12 @@ $('hb').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)
 let persisted=null;
 async function protectData(){try{if(!navigator.storage?.persist)return;persisted=await navigator.storage.persisted();if(!persisted&&Object.keys(LOG).length)persisted=await navigator.storage.persist();renderCare(Object.keys(LOG).length)}catch(e){}}
 function renderCare(n){
+ if(!$('care')||!$('ver'))return;
  const old=!state.bk||Date.now()-state.bk>30*864e5;
  $('care').innerHTML=(n>=5&&old?`<div class="notice"><p><strong>Haz una copia de seguridad.</strong> ${state.bk?'La última fue hace más de un mes.':'Aún no has guardado ninguna.'} Tus datos solo están en este teléfono.</p><button class="btn pri" type="button" data-a="bk">Guardar copia</button></div>`:'');
  $('ver').textContent=`Versión ${VERSION} · ${persisted?'datos protegidos por el sistema':'el sistema podría borrar datos si falta espacio'}`;
 }
-$('care').addEventListener('click',e=>{if(e.target.dataset.a==='bk')backup()});
+$('care')?.addEventListener('click',e=>{if(e.target.dataset.a==='bk')backup()});
 function backup(){shareFile(`rutinas-copia-${dstr(new Date())}.json`,JSON.stringify({v:1,state,log:LOG}),'application/json').then(ok=>{if(ok!==false){state.bk=Date.now();save();renderHist()}})}
 $('bk').addEventListener('click',backup);
 $('rs').addEventListener('click',()=>$('rsf').click());
@@ -436,13 +437,13 @@ let installEv=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;renderInstall()});
 addEventListener('appinstalled',()=>{installEv=null;renderInstall();toast('App instalada')});
 function renderInstall(){
- const box=$('install');
+ const box=$('install');if(!box)return;
  if(STANDALONE||state.noInst){box.innerHTML='';return}
  if(installEv)box.innerHTML='<div class="notice"><p><strong>Instala la app</strong> para abrirla desde la pantalla de inicio, a pantalla completa y sin conexión.</p><div class="acts"><button class="btn pri" type="button" data-a="inst">Instalar</button><button class="btn" type="button" data-a="no">Ahora no</button></div></div>';
  else if(IOS)box.innerHTML='<div class="notice"><p><strong>Instálala en tu iPhone:</strong> toca Compartir y luego «Añadir a pantalla de inicio». Así funciona a pantalla completa y el GPS va mejor.</p><div class="acts"><button class="btn" type="button" data-a="no">Entendido</button></div></div>';
  else box.innerHTML='';
 }
-$('install').addEventListener('click',async e=>{const a=e.target.dataset.a;if(a==='inst'&&installEv){installEv.prompt();await installEv.userChoice.catch(()=>{});installEv=null;renderInstall()}if(a==='no'){state.noInst=1;save();renderInstall()}});
+$('install')?.addEventListener('click',async e=>{const a=e.target.dataset.a;if(a==='inst'&&installEv){installEv.prompt();await installEv.userChoice.catch(()=>{});installEv=null;renderInstall()}if(a==='no'){state.noInst=1;save();renderInstall()}});
 renderInstall();
 /* Atajos del icono (Android): #run y #prog */
 if(location.hash==='#run')show('run');else if(location.hash==='#prog')show('prog');
@@ -451,7 +452,7 @@ if(live&&live.segs){Object.assign(T,{segs:live.segs,dist:live.dist||0,acc:live.a
 if(DEMO)toast('Modo demostración: GPS simulado');
 /* Actualizaciones: busca versión nueva al volver a la app y avisa */
 function updReady(){
- const b=$('upd');b.hidden=false;
+ const b=$('upd');if(!b){location.reload();return}b.hidden=false;
  b.onclick=()=>{if(T.on){toast('Termina la carrera para actualizar');return}location.reload()};
 }
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
