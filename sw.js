@@ -1,5 +1,5 @@
 /* Guarda la app para que abra sin conexión. Sube VERSION al cambiar archivos. */
-const VERSION='rutinas-v5';
+const VERSION='rutinas-v6';
 const SHELL=['./','index.html','rutinas.js','figuras.js','app.js','manifest.webmanifest','icons/icon-180.png','icons/icon-192.png',
  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js','https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'];
 // cache:'reload' evita copiar archivos viejos de la caché del navegador

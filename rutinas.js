@@ -132,9 +132,12 @@ function strength(r,S,split,m){
  const it=[],st=[],K='Bloque principal',cs=CORE_S[S.lvl];
  used.forEach((x,j)=>{
   const core=x.c==='core'||x.iso;
-  it.push({n:x.n,i:x.t,d:core?`${sets} × ${cs} s`:`${sets} × ${reps} · descanso ${rest} s`});
+  // Datos para la progresión: objetivo de la serie y si se usa peso
+  const[lo,hi]=String(reps).split('-').map(Number),w=S.eq!=='c'&&S.eq!=='b'&&[...x.e].some(e=>e==='m'||e==='g');
+  const inc=x.e.includes('m')?'m':'g';
+  it.push({n:x.n,i:x.t,d:core?`${sets} × ${cs} s`:`${sets} × ${reps} · descanso ${rest} s`,x:{t:core?'s':'r',lo:lo,hi:hi||lo,base:cs,w,inc}});
   for(let i=0;i<sets;i++){
-   st.push({n:x.n,d:`Serie ${i+1} de ${sets} · ${core?cs+' s':reps+' repeticiones'} · ${x.t}`,s:core?cs:0,k:K});
+   st.push({n:x.n,d:`Serie ${i+1} de ${sets} · ${core?cs+' s':reps+' repeticiones'} · ${x.t}`,s:core?cs:0,k:K,x:{set:i+1,sets,t:core?'s':'r',lo,hi:hi||lo,base:cs,w,inc,tip:x.t}});
    if(!(j===used.length-1&&i===sets-1))st.push({n:'Descanso',d:i<sets-1?'Respira y prepárate para la siguiente serie':'Siguiente: '+(used[j+1]?.n||''),s:core?30:rest,k:K,rest:1});
   }
  });
