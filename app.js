@@ -2,7 +2,7 @@
 const {DAYS,TYPE,DEF,GROUPS,plan,mins,fmt,mmss,clamp}=R;
 const $=id=>document.getElementById(id);
 const SKEY='rm.state.v1',LKEY='rm.log.v1',VKEY='rm.live.v1',PKEY='rm.prog.v1';
-const VERSION='5 · 20 dic 2026';
+const VERSION='6 · 22 dic 2026';
 const DEMO=/^#demo(\d*)$/.exec(location.hash),DF=DEMO?(+DEMO[1]||1):1;
 const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(/mac/i.test(navigator.platform)&&navigator.maxTouchPoints>1);
 const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -556,6 +556,21 @@ document.addEventListener('keydown',e=>{
 });
 
 renderForm();build();rctl();renderLib();
+/* Apariencia por plataforma */
+if(window.UI&&$('look')){
+ const r=$('ui-'+UI.pref());if(r)r.checked=true;
+ $('look').addEventListener('change',e=>UI.set(e.target.value));
+ $('main').addEventListener('scroll',()=>document.documentElement.classList.toggle('scr',$('main').scrollTop>12),{passive:true});
+ // Onda de Material al tocar (solo con el estilo Android)
+ const calm=matchMedia('(prefers-reduced-motion:reduce)');
+ document.addEventListener('pointerdown',e=>{
+  if(document.documentElement.dataset.ui!=='md'||calm.matches)return;
+  const b=e.target.closest('.btn,.day,.libgrid button,.cats button,.tabs button,.seg:not(.tog) label');if(!b||b.disabled)return;
+  const q=b.getBoundingClientRect(),x=e.clientX-q.left,y=e.clientY-q.top,d=2*Math.hypot(Math.max(x,q.width-x),Math.max(y,q.height-y)),s=document.createElement('span');
+  s.className='rip';s.style.cssText=`width:${d}px;height:${d}px;left:${x-d/2}px;top:${y-d/2}px`;
+  s.addEventListener('animationend',()=>s.remove());b.appendChild(s);
+ },{passive:true});
+}
 /* Instalación: Android ofrece su propio aviso; en iPhone se explica cómo */
 let installEv=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;renderInstall()});
