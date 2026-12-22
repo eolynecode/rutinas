@@ -207,9 +207,19 @@ function plan(S,seed){
   if(t==='R'){M=run(r,S,m,ri++);key='R'}
   if(t==='M')M=mobility(r,S,m);
   const W=warmup(r,S,t,w,key),C=cooldown(r,S,t,cd);
-  week[PAT[n][i]]={t,title:M.title,W,M,C,steps:[...W.st,...M.st,...C.st]};
+  week[PAT[n][i]]={t,wk:{G:'full',R:'run',U:'arm',L:'leg'}[key],title:M.title,W,M,C,steps:[...W.st,...M.st,...C.st]};
  });
  return week;
+}
+/* Sesiones sueltas: calentar, movilidad y estirar */
+const WARM={full:{n:'Cuerpo completo',k:'G'},run:{n:'Para correr',k:'R'},arm:{n:'Brazos y torso',k:'U'},leg:{n:'Piernas y bici',k:'L'},mov:{n:'Movilidad'},est:{n:'Estirar'}};
+function warm(kind,m,jog,seed){
+ const r=rng(seed);let o;
+ if(kind==='mov')o=mobility(r,{},m);
+ else if(kind==='est'){const k=Math.min(STRETCH.length,Math.floor(m*60/30)),per=Math.floor(m*60/k/5)*5,l=shuffle(r,STRETCH).slice(0,k);o={it:l.map(n=>({n,d:fmt(per)})),st:l.map(n=>({n,d:'Respira hondo, sin rebotes. Cambia de lado a mitad de tiempo si toca',s:per}))}}
+ else o=warmup(r,{jogWarm:jog},'',m,WARM[kind].k);
+ const lab=kind==='mov'?'Movilidad':kind==='est'?'Estiramientos':'Calentamiento';
+ return{title:lab==='Calentamiento'?'Calentamiento · '+WARM[kind].n:lab,lab,it:o.it,steps:o.st.map(s=>({...s,k:lab}))};
 }
 const mins=st=>Math.round(st.reduce((a,x)=>a+(x.s||40),0)/60);
 
@@ -231,5 +241,5 @@ const LIB=[...EX.map(x=>({n:x.n,c:x.c,t:x.t,e:x.e})),
  ...FLOWS.map(n=>({n,c:'movil',t:'Lento y con buena respiración',e:'c'}))];
 const info=n=>{const x=LIB.find(x=>x.n===n);return x?{...x,cat:CATN[x.c],mus:MUS[x.c],eq:[...x.e].map(e=>EQN[e]).join(' o ')}:null};
 
-window.R={DAYS,TYPE,DEF,GROUPS,plan,mins,fmt,mmss,clamp,LIB,CATN,info};
+window.R={WARM,warm,DAYS,TYPE,DEF,GROUPS,plan,mins,fmt,mmss,clamp,LIB,CATN,info};
 })();

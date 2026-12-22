@@ -28,12 +28,13 @@
 [data-ui=ios] .top h1{font-size:31px;line-height:42px;transform-origin:0 50%;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 [data-ui=ios].scr .top h1{transform:scale(.68)}
 /* Barra de pestañas flotante */
-[data-ui=ios] .tabs{align-self:end;justify-self:center;z-index:600;position:relative;width:min(340px,calc(100% - 42px));margin-bottom:var(--tab);padding:4px;border:0;border-radius:99px;
+[data-ui=ios] .tabs{align-self:end;justify-self:center;z-index:600;position:relative;width:min(380px,calc(100% - 32px));margin-bottom:var(--tab);padding:4px;border:0;border-radius:99px;
  background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(190%);backdrop-filter:blur(18px) saturate(190%);
  box-shadow:var(--lift),inset 0 1px 0 var(--rim),inset 0 -1px 0 var(--rim2),inset 0 0 0 .5px var(--rim2)}
-[data-ui=ios] .tabs::before{content:"";position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/3);border-radius:99px;background:light-dark(rgba(0,0,0,.08),rgba(255,255,255,.15));transition:transform .38s cubic-bezier(.3,1.25,.5,1)}
+[data-ui=ios] .tabs::before{content:"";position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/4);border-radius:99px;background:light-dark(rgba(0,0,0,.08),rgba(255,255,255,.15));transition:transform .38s cubic-bezier(.3,1.25,.5,1)}
 [data-ui=ios] .tabs:has(button:nth-child(2)[aria-selected=true])::before{transform:translateX(100%)}
 [data-ui=ios] .tabs:has(button:nth-child(3)[aria-selected=true])::before{transform:translateX(200%)}
+[data-ui=ios] .tabs:has(button:nth-child(4)[aria-selected=true])::before{transform:translateX(300%)}
 [data-ui=ios] .tabs button{position:relative;min-height:54px;padding:6px 0;font-size:12px;color:var(--ink)}
 [data-ui=ios] .tabs button[aria-selected=true]{color:light-dark(#b23c22,#f2cf1d)}
 /* Botones: cápsulas translúcidas con brillo en el borde */
@@ -151,3 +152,7 @@
 
 [data-ui=ios] #week,[data-ui=md] #week{grid-auto-columns:minmax(104px,1fr)}
 [data-ui=ios] .day b,[data-ui=md] .day b{white-space:nowrap;font-size:16px}
+[data-ui=ios] .revl textarea{border:0;border-radius:20px}
+[data-ui=md] .revl textarea{border:1px solid var(--outl);border-radius:12px;background:transparent}
+[data-ui=ios] .zones .btn,[data-ui=md] .zones .btn{padding:0 14px}
+[data-ui=md] #acts input:checked+label::before{display:none}
