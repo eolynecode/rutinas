@@ -128,34 +128,44 @@ function cooldown(r,S,t,c){
 function strength(r,S,split,m){
  const[sets,reps,rest]=(S.goal==='fue'?SCH.fue:SCH.res)[S.lvl];
  const n=clamp(Math.floor(m/(sets*(40+rest)/60)),3,7);
- const used=[];SPLIT[split].slice(0,n).forEach(c=>used.push(pickEx(r,c,S.eq,used)));
- const it=[],st=[],K='Bloque principal',cs=CORE_S[S.lvl];
+ const slots=[];SPLIT[split].slice(0,n).forEach(c=>slots.push(pickEx(r,c,S.eq,slots)));
+ const make=(list,soft)=>buildStrength(S,list,soft?Math.max(2,sets-1):sets,reps,rest);
+ return{title:SPLITN[split],slots,make,...make(slots)};
+}
+/* list: ejercicio de cada hueco (null = hueco vacío). j identifica el hueco para poder cambiarlo */
+function buildStrength(S,list,sets,reps,rest){
+ const it=[],st=[],K='Bloque principal',cs=CORE_S[S.lvl],used=list.filter(Boolean);
  used.forEach((x,j)=>{
   const core=x.c==='core'||x.iso;
   // Datos para la progresión: objetivo de la serie y si se usa peso
   const[lo,hi]=String(reps).split('-').map(Number),w=S.eq!=='c'&&S.eq!=='b'&&[...x.e].some(e=>e==='m'||e==='g');
   const inc=x.e.includes('m')?'m':'g';
-  it.push({n:x.n,i:x.t,d:core?`${sets} × ${cs} s`:`${sets} × ${reps} · descanso ${rest} s`,x:{t:core?'s':'r',lo:lo,hi:hi||lo,base:cs,w,inc}});
+  it.push({j:list.indexOf(x),n:x.n,i:x.t,d:core?`${sets} × ${cs} s`:`${sets} × ${reps} · descanso ${rest} s`,x:{t:core?'s':'r',lo:lo,hi:hi||lo,base:cs,w,inc}});
   for(let i=0;i<sets;i++){
    st.push({n:x.n,d:`Serie ${i+1} de ${sets} · ${core?cs+' s':reps+' repeticiones'} · ${x.t}`,s:core?cs:0,k:K,x:{set:i+1,sets,t:core?'s':'r',lo,hi:hi||lo,base:cs,w,inc,tip:x.t}});
    if(!(j===used.length-1&&i===sets-1))st.push({n:'Descanso',d:i<sets-1?'Respira y prepárate para la siguiente serie':'Siguiente: '+(used[j+1]?.n||''),s:core?30:rest,k:K,rest:1});
   }
  });
- return{title:SPLITN[split],it,st};
+ return{it,st};
 }
 
 function circuit(r,S,m){
  const[wk,rs]=CIR[S.lvl];
- const used=[];CC[S.focus||'eq'].forEach(c=>used.push(pickEx(r,c,S.eq,used)));
- const rounds=clamp(Math.floor((m*60+60)/(used.length*(wk+rs)+60)),2,6);
+ const slots=[];CC[S.focus||'eq'].forEach(c=>slots.push(pickEx(r,c,S.eq,slots)));
+ const rounds=clamp(Math.floor((m*60+60)/(slots.length*(wk+rs)+60)),2,6);
+ const make=(list,soft)=>buildCircuit(list,soft?Math.max(2,rounds-1):rounds,soft?Math.max(20,wk-10):wk,soft?rs+10:rs);
+ return{title:'Circuito metabólico',slots,make,...make(slots)};
+}
+function buildCircuit(list,rounds,wk,rs){
+ const used=list.filter(Boolean);
  const it=[{n:`${rounds} rondas`,d:'1 min de descanso entre rondas'}],st=[],K='Bloque principal';
- used.forEach(x=>it.push({n:x.n,i:x.t,d:`${wk} s · pausa ${rs} s`}));
+ used.forEach(x=>it.push({j:list.indexOf(x),n:x.n,i:x.t,d:`${wk} s · pausa ${rs} s`}));
  for(let q=0;q<rounds;q++){used.forEach((x,j)=>{
   st.push({n:x.n,d:`Ronda ${q+1} de ${rounds} · ${x.t}`,s:wk,k:K});
   const last=j===used.length-1;
   if(!(last&&q===rounds-1))st.push({n:last?'Descanso entre rondas':'Pausa',d:'Siguiente: '+used[last?0:j+1].n,s:last?60:rs,k:K,rest:1});
  })}
- return{title:'Circuito metabólico',it,st};
+ return{it,st};
 }
 
 function run(r,S,m,idx){
@@ -211,6 +221,53 @@ function plan(S,seed){
  });
  return week;
 }
+/* Cambiar un ejercicio y adaptar la sesión a una molestia.
+   OKZ es una lista prudente de lo que apenas carga cada zona: lo que no está, se evita. */
+const LOW='low',UP='up',ESP='esp',NECK='neck';
+const ZONE={Cadera:LOW,Rodilla:LOW,Pierna:LOW,Pie:LOW,Hombro:UP,Brazo:UP,Espalda:ESP,Cuello:NECK};
+const OKZ={
+low:`Fondos en silla|Flexiones diamante|Curl de bíceps|Curl martillo|Curl con banda|Curl con barra|Extensión de tríceps sobre la cabeza|Extensión de tríceps con banda|Jalón de tríceps en polea|Elevación lateral|Elevación frontal|Plancha a flexión|Flexiones|Flexiones abiertas|Flexiones inclinadas|Press de hombro con mancuernas|Press de suelo con mancuernas|Press de banca|Press de pecho con banda|Remo invertido bajo mesa|Superman|Y-T-W tumbado|Dominadas|Jalón al pecho|Remo en polea|Remo con banda|Face pull con banda|Plancha|Plancha lateral|Bicho muerto|Press Pallof con banda|Abdominales|Plancha con toque de hombro|Boxeo de sombra|Círculos de brazos|Rotación torácica de pie|Abrazos dinámicos|Flexión escapular|Círculos de hombro|Pecho en el marco de la puerta|Hombro cruzado`,
+up:`Sentadilla|Zancada alterna|Puente de glúteo|Sentadilla búlgara|Subida al escalón|Elevación de talones|Sentadilla sumo|Zancada lateral|Sentadilla isométrica en pared|Paso lateral con banda|Prensa de piernas|Bicho muerto|Abdominales|Elevación de piernas|Skipping en el sitio|Saltos de sentadilla|Zancadas con salto|Sprint en bicicleta estática|Skipping bajo|Talones al glúteo|Balanceo de piernas adelante y atrás|Balanceo lateral de piernas|Círculos de cadera|Elevación de rodillas caminando|Sentadilla con pausa|Cuádriceps de pie|Isquiotibiales sentado|Gemelos en la pared|Glúteo en figura 4|Flexor de cadera en zancada|90/90 de cadera|Puente de glúteo lento|Bicho muerto lento|Sentadilla profunda sostenida|Balanceo de piernas`,
+esp:`Puente de glúteo|Subida al escalón|Elevación de talones|Sentadilla|Sentadilla isométrica en pared|Paso lateral con banda|Press de suelo con mancuernas|Press de pecho con banda|Flexiones inclinadas|Press de banca|Face pull con banda|Jalón al pecho|Curl de bíceps|Curl martillo|Curl con banda|Extensión de tríceps con banda|Jalón de tríceps en polea|Elevación lateral|Bicho muerto|Plancha|Press Pallof con banda|Círculos de brazos|Abrazos dinámicos|Círculos de hombro|Elevación de rodillas caminando|Talones al glúteo|Círculos de cadera|Cuádriceps de pie|Gemelos en la pared|Flexor de cadera en zancada|Pecho en el marco de la puerta|Hombro cruzado|Glúteo en figura 4|Gato-vaca|Puente de glúteo lento|Bicho muerto lento`,
+neck:`Sentadilla|Zancada alterna|Sentadilla búlgara|Subida al escalón|Elevación de talones|Sentadilla sumo|Zancada lateral|Sentadilla isométrica en pared|Paso lateral con banda|Prensa de piernas|Press de suelo con mancuernas|Press de pecho con banda|Flexiones inclinadas|Press de banca|Remo en polea|Remo con banda|Curl de bíceps|Curl martillo|Curl con banda|Curl con barra|Extensión de tríceps con banda|Jalón de tríceps en polea|Bicho muerto|Press Pallof con banda|Plancha lateral|Sprint en bicicleta estática|Talones al glúteo|Balanceo de piernas adelante y atrás|Balanceo lateral de piernas|Círculos de cadera|Elevación de rodillas caminando|Sentadilla con pausa|Cuádriceps de pie|Isquiotibiales sentado|Gemelos en la pared|Flexor de cadera en zancada|Glúteo en figura 4|90/90 de cadera|Balanceo de piernas`};
+for(const k in OKZ)OKZ[k]=new Set(OKZ[k].split('|'));
+const safe=(n,Z)=>(Z||[]).every(z=>!ZONE[z]||OKZ[ZONE[z]].has(n));
+const has=(Z,...g)=>(Z||[]).some(z=>g.includes(ZONE[z]));
+const byName=n=>EX.find(x=>x.n===n);
+const usable=(x,eq)=>[...x.e].some(e=>EQ[eq].includes(e));
+/* Alternativas del mismo grupo que no estén ya en la sesión */
+const alts=(x,list,eq,Z)=>EX.filter(y=>y.c===x.c&&usable(y,eq)&&safe(y.n,Z)&&(y===x||!list.includes(y)));
+/* sw: cambios guardados por hueco; Z: zonas a cuidar; csw: cambios hechos sobre la sesión adaptada.
+   Devuelve null si no queda una sesión razonable. */
+function tailor(d,eq,sw,Z,csw){
+ const out=o=>({...d,...o,steps:[...o.W.st,...o.M.st,...o.C.st]});
+ const put=(l,s)=>{for(const[j,n]of Object.entries(s||{})){const x=byName(n);if(x&&l[j]!==undefined&&usable(x,eq)&&!l.includes(x))l[j]=x}return l};
+ const list=d.M.slots?put(d.M.slots.slice(),sw):null;
+ if(!Z?.length)return list?out({W:d.W,C:d.C,M:{...d.M,...d.M.make(list),list}}):d;
+ const K='Bloque principal';
+ if(d.t==='R'){
+  if(!has(Z,LOW,ESP))return d;
+  const s=Math.min(20,Math.round(mins(d.steps)*.75))*60;return out({walk:true,title:'Caminata suave',W:{it:[],st:[]},C:{it:[],st:[]},M:{it:[{n:'Caminar',d:fmt(s)+' · sin prisa'}],st:[{n:'Caminar',d:'Ritmo cómodo. Para si te molesta',s,k:K,run:'walk'}]}});
+ }
+ const move=!has(Z,LOW,ESP),fill=(st,from,k,pool)=>{const h=st.slice(0,from),l=st.slice(from),per=l[0]?.s||30,tpl=l[0]||{d:'',k:''};const o=l.filter(x=>safe(x.n,Z));for(const n of pool)if(o.length<k&&safe(n,Z)&&!o.some(x=>x.n===n))o.push({...tpl,n,s:per});return[...(move?h:[]),...o]};
+ const wrap=st=>({st,it:st.map(x=>({n:x.n,d:fmt(x.s)}))});
+ const drills=uniq(Object.values(DRILLS).flat()).filter(n=>!byName(n));
+ const W=wrap(fill(d.W.st,1,4,drills).map(x=>x.run&&has(Z,NECK)?{...x,n:'Marcha rápida',d:'Sube las pulsaciones poco a poco',run:''}:x));
+ const cw=d.C.st[0]?.run?1:0,C=wrap(fill(d.C.st,cw,2,STRETCH));
+ if(!list){
+  const pool=uniq([...FLOWS,...drills,...STRETCH]).filter(n=>safe(n,Z)).slice(0,6);if(pool.length<3)return null;
+  const M=wrap([...pool,...pool].map(n=>({n,d:'Lento, sin llegar a notar dolor',s:45,k:K})));M.it=[{n:'2 vueltas',d:'Repite la secuencia'},...M.it.slice(0,pool.length)];
+  return out({W,C,M});
+ }
+ const l=list.map(x=>safe(x.n,Z)?x:null);put(l,Object.fromEntries(Object.entries(csw||{}).filter(([,n])=>safe(n,Z))));
+ list.forEach((x,j)=>{
+  if(l[j])return;
+  const free=EX.filter(y=>usable(y,eq)&&safe(y.n,Z)&&!l.includes(y)&&(y.c!=='cardio'||d.t==='C'));
+  l[j]=free.find(y=>y.c===x.c)||free[(j*5)%(free.length||1)]||null;
+ });
+ if(l.filter(Boolean).length<3||!W.st.length)return null;
+ return out({W,C,M:{...d.M,...d.M.make(l,true),list:l}});
+}
 /* Sesiones sueltas: calentar, movilidad y estirar */
 const WARM={full:{n:'Cuerpo completo',k:'G'},run:{n:'Para correr',k:'R'},arm:{n:'Brazos y torso',k:'U'},leg:{n:'Piernas y bici',k:'L'},mov:{n:'Movilidad'},est:{n:'Estirar'}};
 function warm(kind,m,jog,seed){
@@ -241,5 +298,5 @@ const LIB=[...EX.map(x=>({n:x.n,c:x.c,t:x.t,e:x.e})),
  ...FLOWS.map(n=>({n,c:'movil',t:'Lento y con buena respiración',e:'c'}))];
 const info=n=>{const x=LIB.find(x=>x.n===n);return x?{...x,cat:CATN[x.c],mus:MUS[x.c],eq:[...x.e].map(e=>EQN[e]).join(' o ')}:null};
 
-window.R={WARM,warm,DAYS,TYPE,DEF,GROUPS,plan,mins,fmt,mmss,clamp,LIB,CATN,info};
+window.R={tailor,alts,byName,safe,WARM,warm,DAYS,TYPE,DEF,GROUPS,plan,mins,fmt,mmss,clamp,LIB,CATN,info};
 })();

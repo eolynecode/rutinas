@@ -2,7 +2,7 @@
 const {DAYS,TYPE,DEF,GROUPS,plan,mins,fmt,mmss,clamp}=R;
 const $=id=>document.getElementById(id);
 const SKEY='rm.state.v1',LKEY='rm.log.v1',VKEY='rm.live.v1',PKEY='rm.prog.v1';
-const VERSION='8 · 22 dic 2026';
+const VERSION='9 · 22 dic 2026';
 const DEMO=/^#demo(\d*)$/.exec(location.hash),DF=DEMO?(+DEMO[1]||1):1;
 const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(/mac/i.test(navigator.platform)&&navigator.maxTouchPoints>1);
 const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -73,7 +73,7 @@ const ACT={
  walk:{chip:'Caminata',go:'Empezar a caminar',end:'Caminata terminada',free:'Caminata',max:9,sp:1,gpx:'walking'},
  bike:{chip:'Bicicleta',go:'Empezar a pedalear',end:'Salida terminada',free:'Salida en bici',max:25,sp:5,kmh:true,gpx:'cycling'}};
 const actOf=e=>ACT[e.act]||ACT.run;
-const label=e=>e.warm||(e.km!=null?actOf(e).chip:TYPE[e.type]||'');
+const label=e=>e.warm||(e.km!=null||e.act?actOf(e).chip:TYPE[e.type]||'');
 /* s = segundos por km. En bici se muestra velocidad en vez de ritmo */
 const speed=(s,A)=>A.kmh?(isFinite(s)&&s>0?(3600/s).toFixed(1).replace('.',','):'–'):paceStr(s);
 
@@ -93,6 +93,7 @@ function show(v){
  else if(!T.on)stopWatch();
  if(v==='prog')renderHist();
  if(v==='warm')renderWarm();
+ if(v==='plan'&&!T.on)renderDetail();
  if(v==='lib'&&!$('libgrid').firstChild)renderLib();
  $('cfgb').hidden=v!=='plan';
 }
@@ -125,10 +126,40 @@ function freshWeek(){
  const wk=monday(new Date()),D=state.done;if(D.wk===wk)return;
  D.wk=wk;D.d=Object.fromEntries(Object.entries(D.d||{}).filter(([,id])=>LOG[id]&&monday(LOG[id].date)===wk));
 }
+/* Cambios sobre el plan generado: ejercicios sueltos y sesión adaptada a una molestia */
+let base=[];
+const inWeek=i=>state.care?.wk===state.done.wk&&state.care.sig===sig()&&state.care.i===i?state.care:null;
+function remake(){
+ if(state.swaps?.sig!==sig())state.swaps={sig:sig(),d:{}};
+ week=base.map((d,i)=>{if(!d)return d;const c=inWeek(i),sw=state.swaps.d[i];return(c?.on&&R.tailor(d,state.s.eq,sw,c.z,c.sw))||R.tailor(d,state.s.eq,sw)});
+}
+/* Zonas con molestias apuntadas en los últimos 4 días */
+function sore(){
+ const m={};for(const e of Object.values(LOG))if(e?.pain?.length&&Date.now()-e.ts<4*864e5)for(const z of e.pain)m[z]=Math.max(m[z]||0,e.ts);
+ return ZONES.filter(z=>m[z]);
+}
+const nextDay=()=>{const t=today();for(let k=0;k<7;k++){const i=(t+k)%7;if(week[i]&&!(state.done.d[i]&&i>=t))return i}return-1};
+const andList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' y '+a[a.length-1];
+function careHtml(i){
+ const c=inWeek(i),names=z=>andList(z.map(x=>x.toLowerCase()));
+ if(c?.on)return`<p class="cared">Adaptada para no cargar: ${esc(names(c.z))}.${state.done.d[i]?'':' <button class="lnk" type="button" data-care="off">Volver a la original</button>'}</p>`;
+ if(state.done.d[i]||i!==nextDay())return'';
+ const z=sore();if(!z.length||(c&&c.z.join()===z.join()))return'';
+ const a=R.tailor(base[i],state.s.eq,state.swaps.d[i],z);
+ if(a===base[i])return'';
+ const txt=!a?'Casi todo lo de esta sesión cargaría esas zonas. Lo mejor es descansar.':a.walk?`¿Cambio la carrera por una caminata suave de ${mins(a.steps)} minutos? Hazla solo si caminar no te duele.`:'¿Cambio los ejercicios que cargan esa zona y hago la sesión más suave?';
+ return`<div class="notice"><p><strong>Apuntaste molestias: ${esc(names(z))}.</strong> ${txt}</p><p class="rnote">Si el dolor es fuerte o no mejora, descansa y consulta con un médico o fisioterapeuta.</p><div class="acts">${a?'<button class="btn pri" type="button" data-care="on">Adaptar sesión</button>':''}<button class="btn" type="button" data-care="no">${a?'Dejarla igual':'Entendido'}</button></div></div>`;
+}
+function setCare(a){
+ const i=state.sel,z=a==='off'?inWeek(i).z:sore();
+ state.care={wk:state.done.wk,sig:sig(),i,z,on:a==='on',sw:{}};
+ remake();save();renderWeek();renderDetail();$('main').scrollTop=0;
+ toast(a==='on'?'Sesión adaptada':a==='off'?'Sesión original':'De acuerdo, la dejo igual');
+}
 function build(){
- week=plan(state.s,state.seed);
+ base=plan(state.s,state.seed);
  if(state.done?.sig!==sig())state.done={sig:sig(),wk:monday(new Date()),d:{}};
- freshWeek();
+ freshWeek();remake();
  if(!(state.sel>=0&&state.sel<=6)||state.sel==null){const t=today();state.sel=t;for(let k=0;k<7;k++)if(week[(t+k)%7]){state.sel=(t+k)%7;break}}
  const G=k=>GROUPS.find(g=>g.k===k).o.find(o=>o[0]==state.s[k])[1];
  $('moresum').textContent=`${G('lvl')} · ${G('eq')}`;
@@ -140,14 +171,14 @@ function renderWeek(){
   const ok=d&&state.done.d[i];
   return`<button type="button" class="day${d?'':' rest'}" data-i="${i}" aria-pressed="${state.sel===i}" aria-label="${DAYS[i]}${i===t?', hoy':''}: ${d?`${TYPE[d.t]}, ${d.title}${ok?', hecha':''}`:'descanso'}"><b>${i===t?'Hoy':DAYS[i].slice(0,3)}</b><span class="dot ${!d?'no':ok?'ok':'c'+d.t}">${ok?'✓':''}</span></button>`}).join('');
 }
-const list=b=>`<ol>${b.it.map(x=>`<li><button type="button" class="ex" data-ex="${esc(x.n)}" data-d="${esc(x.d)}"><span class="th">${FIG.svg(x.n)}</span><span>${x.n}${x.i?`<i>${x.i}</i>`:''}</span><em>${x.d}${x.x&&PROG[x.n]?` · <b class="nx">hoy ${suggTxt(x.n,x.x)}</b>`:''}</em></button></li>`).join('')}</ol>`;
+const list=b=>`<ol>${b.it.map(x=>`<li><button type="button" class="ex"${x.j!=null?` data-j="${x.j}"`:''} data-ex="${esc(x.n)}" data-d="${esc(x.d)}"><span class="th">${FIG.svg(x.n)}</span><span>${x.n}${x.i?`<i>${x.i}</i>`:''}</span><em>${x.d}${x.x&&PROG[x.n]?` · <b class="nx">hoy ${suggTxt(x.n,x.x)}</b>`:''}</em></button></li>`).join('')}</ol>`;
 function renderDetail(){
  const i=state.sel,d=week[i],day=i===today()?'Hoy':DAYS[i];
  if(!d){$('detail').innerHTML=`<div class="dh"><h2>${day}, descanso</h2></div><div class="note">Recupera fuerzas. Si te apetece moverte, basta con un paseo o unos estiramientos.</div>`;return}
  const done=state.done.d[i],run=d.t==='R';
- const side=(t,b)=>`<details class="cfg"><summary><span>${t}</span><span>${mins(b.st)} min</span></summary><div class="blk">${list(b)}</div></details>`;
- $('detail').innerHTML=`<div class="dh"><span class="chip c${d.t}">${TYPE[d.t]}</span><h2>${day} · ${d.title}</h2><p>${done?'✓ Hecha · ':''}Unos ${mins(d.steps)} minutos</p>
- <button class="btn pri big" id="${run?'gorun':'go'}" type="button">${run?'Correr con GPS':'Empezar sesión'}</button></div>
+ const side=(t,b)=>!b.st.length?'':`<details class="cfg"><summary><span>${t}</span><span>${mins(b.st)} min</span></summary><div class="blk">${list(b)}</div></details>`;
+ $('detail').innerHTML=`<div class="dh"><span class="chip c${d.t}">${d.walk?'Caminata':TYPE[d.t]}</span><h2>${day} · ${d.title}</h2><p>${done?'✓ Hecha · ':''}Unos ${mins(d.steps)} minutos</p>${careHtml(i)}
+ <button class="btn pri big" id="${run?'gorun':'go'}" type="button">${d.walk?'Caminar con GPS':run?'Correr con GPS':'Empezar sesión'}</button></div>
  <div class="blocks">${side('Calentamiento',d.W)}<div class="card blk"><h3>Bloque principal <span>${mins(d.M.st)} min</span></h3>${list(d.M)}</div>${side('Vuelta a la calma',d.C)}</div>
  <div class="quiet">${run?'<button class="lnk" id="go" type="button">Usar solo el temporizador</button>':''}<button class="lnk" id="mark" type="button">${done?'Desmarcar como hecha':'Ya la hice'}</button></div>`;
 }
@@ -160,15 +191,16 @@ $('f').addEventListener('change',e=>{
 $('regen').addEventListener('click',()=>{state.seed=Math.floor(Math.random()*1e9);state.sel=null;build();toast('Ejercicios cambiados')});
 $('week').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b)return;state.sel=+b.dataset.i;renderWeek();renderDetail();save()});
 $('detail').addEventListener('click',e=>{
- const ex=e.target.closest('.ex');if(ex){openDemo(ex.dataset.ex,ex.dataset.d);return}
- const id=e.target.id;
+ const ex=e.target.closest('.ex');if(ex){openDemo(ex.dataset.ex,ex.dataset.d,ex.dataset.j);return}
+ const id=e.target.id,cr=e.target.dataset.care;
+ if(cr){setCare(cr);return}
  if(id==='go')openPlayer();
  if(id==='gorun')linkRun(state.sel);
  if(id==='mark'){const i=state.sel,x=state.done.d[i];if(x){delete state.done.d[i];if(typeof x==='string'){delete LOG[x];saveLog()}}else logSession(i);renderWeek();renderDetail();save()}
 });
 function logSession(i,extra){
  const d=week[i],now=new Date(),id='l'+now.getTime();
- const e={ts:now.getTime(),date:dstr(now),type:d?d.t:'R',title:d?d.title:'Carrera libre',mins:d?mins(d.steps):0,goal:state.s.goal,lvl:state.s.lvl,feel:0,...extra};
+ const e={ts:now.getTime(),date:dstr(now),type:d?d.t:'R',title:d?d.title:'Carrera libre',mins:d?mins(d.steps):0,goal:state.s.goal,lvl:state.s.lvl,feel:0,...(d?.walk?{act:'walk'}:{}),...extra};
  LOG[id]=e;saveLog();
  if(d){state.done.d[i]=id;save()}
  return id;
@@ -217,14 +249,34 @@ $('remgoo').addEventListener('click',()=>{
 });
 
 /* Ficha de ejercicio y biblioteca */
-function openDemo(name,det){
+let dj=null;
+/* Hueco del plan que se está viendo: permite cambiar ese ejercicio por otro del mismo grupo */
+function swapUI(){
+ const d=dj==null?null:week[state.sel],x=d?.M.list?.[dj],c=inWeek(state.sel),Z=c?.on?c.z:[];
+ const n=x?R.alts(x,d.M.list,state.s.eq,Z).length:0,o=x&&base[state.sel].M.slots[dj];
+ $('dswap').hidden=n<2;$('dback').hidden=!x||c?.on||o===x;
+ if(x&&o)$('dback').textContent='Volver a '+o.n;
+}
+function swapTo(name){
+ const i=state.sel,c=inWeek(i),j=dj;
+ if(c?.on)(c.sw=c.sw||{})[j]=name;
+ else{const m=state.swaps.d[i]=state.swaps.d[i]||{};if(base[i].M.slots[j].n===name)delete m[j];else m[j]=name}
+ remake();save();renderDetail();
+ const it=week[i].M.it.find(x=>x.j===j);if(it)showDemo(it.n,it.d);swapUI();$('demo').scrollTop=0;
+}
+$('dswap').addEventListener('click',()=>{
+ const d=week[state.sel],x=d.M.list[dj],c=inWeek(state.sel),A=R.alts(x,d.M.list,state.s.eq,c?.on?c.z:[]);
+ swapTo(A[(A.indexOf(x)+1)%A.length].n);buzz(10);
+});
+$('dback').addEventListener('click',()=>swapTo(base[state.sel].M.slots[dj].n));
+function openDemo(name,det,j){dj=j==null?null:+j;showDemo(name,det);swapUI();$('demo').hidden=false;ovOpen('demo')}
+function showDemo(name,det){
  const x=R.info(name);
  $('dh').textContent=name;
  $('dfig').innerHTML=FIG.svg(name,{anim:true})||'<p class="ddet">Sin animación para este paso.</p>';FIG.start($('dfig'));
  $('dmeta').innerHTML=x?`<span class="chip cF">${esc(x.cat)}</span><span class="chip cX">${esc(x.mus)}</span><span class="chip cX">${esc(x.eq)}</span>`:'';
  $('dtip').textContent=x?x.t:(det||'');
  $('ddet').textContent=det&&x?'En tu sesión: '+det:'';
- $('demo').hidden=false;ovOpen('demo');
 }
 function closeDemo(){$('demo').hidden=true;$('dfig').innerHTML=''}
 $('dclose').addEventListener('click',()=>ovClose('demo'));
@@ -287,7 +339,7 @@ function openPlayer(free){
  Object.assign(P,{on:true,steps,i:0,paused:false,day:free?null:state.sel,sess:d,fin:false,entry:null,fig:null,log:{},rate:{},cur:null,lui:-1});
  $('player').hidden=false;ovOpen('player');go(0);
 }
-function closePlayer(){flushRev();if(!P.fin)commitProg();P.on=false;clearInterval(P.tm);$('player').hidden=true;if(!T.on)WL.off()}
+function closePlayer(){flushRev();if(!P.fin)commitProg();P.on=false;clearInterval(P.tm);$('player').hidden=true;if(!T.on)WL.off();if(P.fin)renderDetail()}
 function go(i){
  clearInterval(P.tm);
  if(P.on&&!P.fin&&i>P.i)rec();
@@ -453,7 +505,7 @@ function stepScript(sec){
 function linkRun(i){
  if(T.on){toast('Ya hay una actividad en marcha');show('run');return}
  const d=week[i],last=d.steps.map(s=>!!s.run).lastIndexOf(true);
- T.act='run';setScript(d.steps.slice(0,last+1));T.title=d.title;T.day=i;
+ T.act=d.walk?'walk':'run';setScript(d.steps.slice(0,last+1));T.title=d.title;T.day=i;
  show('run');$('rstep').hidden=false;$('rstep').className='';
  const s=T.script[0];$('rsn').textContent=s.n;$('rsd').textContent=s.d;$('rst').textContent=mmss(s.s);
  rctl();
@@ -465,13 +517,13 @@ function rctl(){
  $('lPace').textContent=A.kmh?'Velocidad km/h':'Ritmo actual /km';$('lAvg').textContent=A.kmh?'Media km/h':'Ritmo medio /km';
  if(!T.on)$('sPace').textContent=$('sAvg').textContent=speed(NaN,A);
  $('actnote').textContent=T.act==='bike'?'Usa un soporte y mira la carretera: la velocidad te llega por voz cada 5 km.':'';
- if(!T.on)c.innerHTML=T.script?`<button class="btn pri wide" id="rgo" type="button">Empezar: ${esc(T.title)}</button><button class="btn wide" id="runlink" type="button">Correr sin guion</button>`:`<button class="btn pri" id="rgo" type="button">${A.go}</button>`;
+ if(!T.on)c.innerHTML=T.script?`<button class="btn pri wide" id="rgo" type="button">Empezar: ${esc(T.title)}</button><button class="btn wide" id="runlink" type="button">Salir sin guion</button>`:`<button class="btn pri" id="rgo" type="button">${A.go}</button>`;
  else c.innerHTML=`<button class="btn ${T.paused?'pri':''}" id="rpause" type="button">${T.paused?'Seguir':'Pausa'}</button><button class="btn red" id="rstop" type="button">Terminar</button>`;
 }
 $('rctl').addEventListener('click',e=>{const id=e.target.id;if(id==='rgo')startRun();if(id==='rpause')pauseRun();if(id==='rstop')stopRun();if(id==='runlink')unlink()});
 $('acts').addEventListener('change',e=>{
  if(T.on||!ACT[e.target.value])return;
- if(T.script&&e.target.value!=='run')unlink();
+ if(T.script)unlink();
  T.act=state.act=e.target.value;save();rctl();
 });
 function newLine(){if(map){const l=L.polyline([],{color:'#c4472c',weight:5,opacity:.9}).addTo(map);lines.push(l)}else lines.push(null)}
