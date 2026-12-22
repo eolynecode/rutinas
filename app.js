@@ -2,7 +2,7 @@
 const {DAYS,TYPE,DEF,GROUPS,plan,mins,fmt,mmss,clamp}=R;
 const $=id=>document.getElementById(id);
 const SKEY='rm.state.v1',LKEY='rm.log.v1',VKEY='rm.live.v1',PKEY='rm.prog.v1';
-const VERSION='7 · 22 dic 2026';
+const VERSION='8 · 22 dic 2026';
 const DEMO=/^#demo(\d*)$/.exec(location.hash),DF=DEMO?(+DEMO[1]||1):1;
 const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(/mac/i.test(navigator.platform)&&navigator.maxTouchPoints>1);
 const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -62,7 +62,7 @@ function progress(n,x,sets,rate){
 }
 const saveProg=()=>store(PKEY,PROG);
 if(!LOG||typeof LOG!=='object')LOG={};
-state={s:{...DEF,...(state.s||{})},seed:state.seed||Math.floor(Math.random()*1e9),done:state.done||{},sel:state.sel??null};
+state={...state,s:{...DEF,...(state.s||{})},seed:state.seed||Math.floor(Math.random()*1e9),done:state.done||{},sel:null};
 const sig=()=>JSON.stringify(state.s)+state.seed;
 const save=()=>store(SKEY,state);
 function saveLog(){if(!store(LKEY,LOG))toast('No queda espacio. Haz una copia de seguridad y borra rutas antiguas.')}
@@ -78,7 +78,7 @@ const label=e=>e.warm||(e.km!=null?actOf(e).chip:TYPE[e.type]||'');
 const speed=(s,A)=>A.kmh?(isFinite(s)&&s>0?(3600/s).toFixed(1).replace('.',','):'–'):paceStr(s);
 
 /* Pestañas */
-const VIEWS=['plan','warm','run','prog'];
+const VIEWS=['plan','warm','lib','run','prog'];
 let view='plan';
 const scrollMem={};
 function show(v){
@@ -87,19 +87,21 @@ function show(v){
  view=v;
  for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',String(b.dataset.v===v));
  for(const s of VIEWS)$('v-'+s).hidden=s!==v;
- $('ttl').textContent={plan:'Plan de la semana',warm:'Calentar',run:T.title||'Actividad',prog:'Perfil'}[v];
+ $('ttl').textContent={plan:'Tu plan',warm:'Calentar',lib:'Ejercicios',run:T.title||'Actividad',prog:'Perfil'}[v];
  $('main').scrollTop=scrollMem[v]||0;
  if(v==='run'){initMap();startWatch();setTimeout(()=>map&&map.invalidateSize(),50)}
  else if(!T.on)stopWatch();
  if(v==='prog')renderHist();
  if(v==='warm')renderWarm();
+ if(v==='lib'&&!$('libgrid').firstChild)renderLib();
+ $('cfgb').hidden=v!=='plan';
 }
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
 
 /* Capas (temporizador, fichas): el botón atrás de Android y el gesto atrás las cierran */
 const OV=[];
 function ovOpen(id){if(OV.includes(id))return;OV.push(id);try{history.pushState({ov:id},'')}catch(e){}}
-function ovDo(id){const i=OV.lastIndexOf(id);if(i>=0)OV.splice(i,1);({player:closePlayer,entry:closeEntry,demo:closeDemo})[id]()}
+function ovDo(id){const i=OV.lastIndexOf(id);if(i>=0)OV.splice(i,1);({player:closePlayer,entry:closeEntry,demo:closeDemo,cfgs:closeCfg})[id]()}
 function ovClose(id){if(OV[OV.length-1]===id&&history.state?.ov===id)history.back();else ovDo(id)}
 addEventListener('popstate',()=>{
  const id=OV[OV.length-1];if(!id)return;
@@ -108,34 +110,46 @@ addEventListener('popstate',()=>{
 });
 
 /* Plan */
+const MAIN=['goal','days','min'];
 function renderForm(){
- $('f').innerHTML=GROUPS.map(g=>`<fieldset><legend>${g.l}</legend><div class="seg">${g.o.map(([v,t])=>`<input type="radio" name="${g.k}" id="${g.k}-${v}" value="${v}"${state.s[g.k]==v?' checked':''}><label for="${g.k}-${v}">${t}</label>`).join('')}</div></fieldset>`).join('')
- +`<fieldset><legend>Opciones</legend><div class="seg tog">${TOGS.map(([k,t])=>`<input type="checkbox" id="${k}"${state.s[k]?' checked':''}><label for="${k}">${t}</label>`).join('')}</div></fieldset>`;
+ const fs=g=>`<fieldset><legend>${g.l}</legend><div class="seg">${g.o.map(([v,t])=>`<input type="radio" name="${g.k}" id="${g.k}-${v}" value="${v}"${state.s[g.k]==v?' checked':''}><label for="${g.k}-${v}">${t}</label>`).join('')}</div></fieldset>`;
+ $('f').innerHTML=MAIN.map(k=>fs(GROUPS.find(g=>g.k===k))).join('')
+ +`<details class="cfg"><summary><span>Más opciones</span><span id="moresum"></span></summary><div class="in">${GROUPS.filter(g=>!MAIN.includes(g.k)).map(fs).join('')}<div class="seg tog">${TOGS.map(([k,t])=>`<input type="checkbox" id="${k}"${state.s[k]?' checked':''}><label for="${k}">${t}</label>`).join('')}</div></div></details>`;
 }
-function cfgSum(){const G=k=>GROUPS.find(g=>g.k===k).o.find(o=>o[0]==state.s[k])[1];$('cfgsum').textContent=`${G('goal')} · ${G('lvl')} · ${state.s.days} días · ${state.s.min} min`}
+$('cfgb').addEventListener('click',()=>{$('cfgs').hidden=false;$('cfgs').scrollTop=0;ovOpen('cfgs')});
+$('cfgx').addEventListener('click',()=>ovClose('cfgs'));
+function closeCfg(){$('cfgs').hidden=true;$('main').scrollTop=0}
+const today=()=>(new Date().getDay()+6)%7;
+/* Lo hecho vale para esta semana: al empezar otra, los días vuelven a estar pendientes */
+function freshWeek(){
+ const wk=monday(new Date()),D=state.done;if(D.wk===wk)return;
+ D.wk=wk;D.d=Object.fromEntries(Object.entries(D.d||{}).filter(([,id])=>LOG[id]&&monday(LOG[id].date)===wk));
+}
 function build(){
  week=plan(state.s,state.seed);
- if(state.done?.sig!==sig())state.done={sig:sig(),d:{}};
- if(state.sel==null||state.sel<0||state.sel>6){const today=(new Date().getDay()+6)%7;state.sel=week[today]?today:week.findIndex(Boolean)}
- cfgSum();renderWeek();renderDetail();renderRem();save();
+ if(state.done?.sig!==sig())state.done={sig:sig(),wk:monday(new Date()),d:{}};
+ freshWeek();
+ if(!(state.sel>=0&&state.sel<=6)||state.sel==null){const t=today();state.sel=t;for(let k=0;k<7;k++)if(week[(t+k)%7]){state.sel=(t+k)%7;break}}
+ const G=k=>GROUPS.find(g=>g.k===k).o.find(o=>o[0]==state.s[k])[1];
+ $('moresum').textContent=`${G('lvl')} · ${G('eq')}`;
+ renderWeek();renderDetail();renderRem();save();
 }
 function renderWeek(){
- const today=(new Date().getDay()+6)%7;
- $('week').innerHTML=week.map((d,i)=>d
-  ?`<button type="button" class="day" data-i="${i}" aria-pressed="${state.sel===i}"><b>${DAYS[i].slice(0,3)}${i===today?' · hoy':''}</b><span class="chip c${d.t}">${TYPE[d.t]}</span><span class="t">${d.title}</span><small>${state.done.d[i]?'<span class="ok">✓ Hecha</span>':mins(d.steps)+' min'}</small></button>`
-  :`<button type="button" class="day rest" data-i="${i}" aria-pressed="${state.sel===i}"><b>${DAYS[i].slice(0,3)}${i===today?' · hoy':''}</b><span class="chip cX">Descanso</span></button>`).join('');
- $('week').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+ const t=today();
+ $('week').innerHTML=week.map((d,i)=>{
+  const ok=d&&state.done.d[i];
+  return`<button type="button" class="day${d?'':' rest'}" data-i="${i}" aria-pressed="${state.sel===i}" aria-label="${DAYS[i]}${i===t?', hoy':''}: ${d?`${TYPE[d.t]}, ${d.title}${ok?', hecha':''}`:'descanso'}"><b>${i===t?'Hoy':DAYS[i].slice(0,3)}</b><span class="dot ${!d?'no':ok?'ok':'c'+d.t}">${ok?'✓':''}</span></button>`}).join('');
 }
 const list=b=>`<ol>${b.it.map(x=>`<li><button type="button" class="ex" data-ex="${esc(x.n)}" data-d="${esc(x.d)}"><span class="th">${FIG.svg(x.n)}</span><span>${x.n}${x.i?`<i>${x.i}</i>`:''}</span><em>${x.d}${x.x&&PROG[x.n]?` · <b class="nx">hoy ${suggTxt(x.n,x.x)}</b>`:''}</em></button></li>`).join('')}</ol>`;
 function renderDetail(){
- const i=state.sel,d=week[i];
- if(!d){$('detail').innerHTML=`<div class="dh"><span class="chip cX">Descanso</span><h2>${DAYS[i]}</h2></div><div class="note">Día de recuperación. Si te apetece moverte, una caminata ligera de 20 a 30 minutos o unos estiramientos suaves ayudan a llegar fresco a la próxima sesión.</div>`;return}
- const a=mins(d.W.st),b=mins(d.M.st),c=mins(d.C.st),T0=a+b+c,done=state.done.d[i];
- const btns=d.t==='R'?`<button class="btn pri" id="gorun" type="button">Correr con GPS</button><button class="btn" id="go" type="button">Solo temporizador</button>`:`<button class="btn pri" id="go" type="button">Empezar sesión</button>`;
- $('detail').innerHTML=`<div class="dh"><span class="chip c${d.t}">${TYPE[d.t]}</span><h2>${DAYS[i]} · ${d.title}</h2><p>Unos ${T0} minutos · ${d.steps.length} pasos</p>
- <div class="acts">${btns}<button class="btn" id="mark" type="button">${done?'✓ Hecha':'Marcar como hecha'}</button></div></div>
- <div class="bar"><div class="b1" style="width:${a/T0*100}%">${a}′</div><div class="b2" style="width:${b/T0*100}%">Principal ${b}′</div><div class="b3" style="width:${c/T0*100}%">${c}′</div></div>
- <div class="blocks"><div class="card blk"><h3>Calentamiento <span>${a} min</span></h3>${list(d.W)}</div><div class="card blk"><h3>Bloque principal <span>${b} min</span></h3>${list(d.M)}</div><div class="card blk"><h3>Vuelta a la calma <span>${c} min</span></h3>${list(d.C)}</div></div>`;
+ const i=state.sel,d=week[i],day=i===today()?'Hoy':DAYS[i];
+ if(!d){$('detail').innerHTML=`<div class="dh"><h2>${day}, descanso</h2></div><div class="note">Recupera fuerzas. Si te apetece moverte, basta con un paseo o unos estiramientos.</div>`;return}
+ const done=state.done.d[i],run=d.t==='R';
+ const side=(t,b)=>`<details class="cfg"><summary><span>${t}</span><span>${mins(b.st)} min</span></summary><div class="blk">${list(b)}</div></details>`;
+ $('detail').innerHTML=`<div class="dh"><span class="chip c${d.t}">${TYPE[d.t]}</span><h2>${day} · ${d.title}</h2><p>${done?'✓ Hecha · ':''}Unos ${mins(d.steps)} minutos</p>
+ <button class="btn pri big" id="${run?'gorun':'go'}" type="button">${run?'Correr con GPS':'Empezar sesión'}</button></div>
+ <div class="blocks">${side('Calentamiento',d.W)}<div class="card blk"><h3>Bloque principal <span>${mins(d.M.st)} min</span></h3>${list(d.M)}</div>${side('Vuelta a la calma',d.C)}</div>
+ <div class="quiet">${run?'<button class="lnk" id="go" type="button">Usar solo el temporizador</button>':''}<button class="lnk" id="mark" type="button">${done?'Desmarcar como hecha':'Ya la hice'}</button></div>`;
 }
 $('f').addEventListener('change',e=>{
  const t=e.target;
@@ -143,7 +157,7 @@ $('f').addEventListener('change',e=>{
  else state.s[t.name]=['days','min'].includes(t.name)?+t.value:t.value;
  state.sel=null;build();
 });
-$('regen').addEventListener('click',()=>{state.seed=Math.floor(Math.random()*1e9);build();toast('Nueva variación generada')});
+$('regen').addEventListener('click',()=>{state.seed=Math.floor(Math.random()*1e9);state.sel=null;build();toast('Ejercicios cambiados')});
 $('week').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b)return;state.sel=+b.dataset.i;renderWeek();renderDetail();save()});
 $('detail').addEventListener('click',e=>{
  const ex=e.target.closest('.ex');if(ex){openDemo(ex.dataset.ex,ex.dataset.d);return}
@@ -215,7 +229,7 @@ function openDemo(name,det){
 function closeDemo(){$('demo').hidden=true;$('dfig').innerHTML=''}
 $('dclose').addEventListener('click',()=>ovClose('demo'));
 let libCat='brazo';
-const LCATS=['brazo','pierna','empuje','tiron','core','cardio','calent','estira','movil'];
+const LCATS=['brazo','pierna','empuje','tiron','core','cardio'];
 function renderLib(){
  $('libcats').innerHTML=LCATS.map(c=>`<button type="button" data-c="${c}" aria-pressed="${c===libCat}">${R.CATN[c]}</button>`).join('');
  const EQN={c:'Sin material',m:'Mancuernas',b:'Banda',g:'Gimnasio'};
@@ -227,19 +241,19 @@ $('libgrid').addEventListener('click',e=>{const b=e.target.closest('[data-ex]');
 /* Calentar */
 let W=null;
 function renderWarm(){
- const d=week[(new Date().getDay()+6)%7],w=state.w=state.w||{min:8,jog:false,seed:1};
+ const d=week[(new Date().getDay()+6)%7],w=state.w=state.w||{min:5,seed:1};
+ if(![5,10,15].includes(w.min))w.min=10;
  const kind=w.kind||(d&&d.wk)||'full';
  const radio=(name,val,cur,t)=>`<input type="radio" name="${name}" id="${name}-${val}" value="${val}"${val==cur?' checked':''}><label for="${name}-${val}">${t}</label>`;
  $('wf').innerHTML=`<fieldset><legend>¿Para qué?</legend><div class="seg">${Object.entries(R.WARM).map(([k,x])=>radio('wk',k,kind,x.n)).join('')}</div></fieldset>
- <fieldset><legend>Minutos</legend><div class="seg">${[5,8,10,15].map(m=>radio('wm',m,w.min,m)).join('')}</div></fieldset>
- ${R.WARM[kind].k?`<div class="seg tog"><input type="checkbox" id="wjog"${w.jog?' checked':''}><label for="wjog">Empezar con trote suave</label></div>`:''}`;
- W=R.warm(kind,w.min,w.jog,w.seed);
- $('whint').textContent=d?`Hoy toca ${d.title}. Esa sesión ya trae su calentamiento; usa este apartado cuando entrenes por tu cuenta.`:'Hoy descansas en tu plan. Unos minutos de movilidad o estiramientos sientan bien.';
+ <fieldset><legend>Minutos</legend><div class="seg">${[5,10,15].map(m=>radio('wm',m,w.min,m)).join('')}</div></fieldset>`;
+ W=R.warm(kind,w.min,kind==='run',w.seed);
+ $('whint').textContent=d&&!state.done.d[today()]?'Tu sesión de hoy ya incluye calentamiento.':'';
  $('wlist').innerHTML=`<div class="card blk"><h3>${esc(W.title)} <span>${mins(W.steps)} min</span></h3>${list(W)}</div>`;
 }
 $('wf').addEventListener('change',e=>{
  const t=e.target,w=state.w,id=t.id;
- if(t.name==='wk')w.kind=t.value;if(t.name==='wm')w.min=+t.value;if(id==='wjog')w.jog=t.checked;
+ if(t.name==='wk')w.kind=t.value;if(t.name==='wm')w.min=+t.value;
  save();renderWarm();$(id)?.focus({preventScroll:true});
 });
 $('wgo').addEventListener('click',()=>openPlayer({title:W.title,steps:W.steps,warm:W.lab}));
@@ -447,10 +461,10 @@ function linkRun(i){
 function unlink(){T.script=null;T.title='';T.day=null;$('rstep').hidden=true;$('ttl').textContent='Actividad';rctl()}
 function rctl(){
  const c=$('rctl'),A=ACT[T.act],r=$('act-'+T.act);
- if(r)r.checked=true;$('acts').hidden=T.on;
+ if(r)r.checked=true;$('acts').hidden=T.on;$('stats').hidden=!T.on;
  $('lPace').textContent=A.kmh?'Velocidad km/h':'Ritmo actual /km';$('lAvg').textContent=A.kmh?'Media km/h':'Ritmo medio /km';
  if(!T.on)$('sPace').textContent=$('sAvg').textContent=speed(NaN,A);
- $('actnote').textContent=T.act==='bike'?'Lleva el móvil en un soporte con la pantalla encendida y mira siempre la carretera: los avisos por voz te dirán la velocidad cada 5 km.':'';
+ $('actnote').textContent=T.act==='bike'?'Usa un soporte y mira la carretera: la velocidad te llega por voz cada 5 km.':'';
  if(!T.on)c.innerHTML=T.script?`<button class="btn pri wide" id="rgo" type="button">Empezar: ${esc(T.title)}</button><button class="btn wide" id="runlink" type="button">Correr sin guion</button>`:`<button class="btn pri" id="rgo" type="button">${A.go}</button>`;
  else c.innerHTML=`<button class="btn ${T.paused?'pri':''}" id="rpause" type="button">${T.paused?'Seguir':'Pausa'}</button><button class="btn red" id="rstop" type="button">Terminar</button>`;
 }
@@ -565,7 +579,7 @@ function renderMe(){
  const n=(state.name||'').trim(),G=k=>GROUPS.find(g=>g.k===k).o.find(o=>o[0]==state.s[k])[1];
  $('meav').textContent=n?[...n][0].toUpperCase():'';$('meav').classList.toggle('no',!n);
  if(document.activeElement!==$('mename'))$('mename').value=n;
- $('mesub').textContent=`${G('goal')} · ${G('lvl')} · ${state.s.days} días por semana`;
+ $('mesub').textContent=`${G('goal')} · ${G('lvl')} · ${state.s.days} días`;
 }
 $('mename').addEventListener('input',e=>{state.name=e.target.value.slice(0,30);save();renderMe()});
 $('mename').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
@@ -574,20 +588,18 @@ function painHtml(H){
  const r=Object.entries(c).filter(([,n])=>n>1).sort((a,b)=>b[1]-a[1]);
  return r.length?`<div class="notice"><p><strong>Molestias repetidas.</strong> En los últimos 14 días: ${r.map(([z,n])=>`${z.toLowerCase()} (${n} veces)`).join(', ')}.</p><p style="margin:0">Baja la intensidad o deja descansar esa zona. Si el dolor es fuerte o no mejora, consulta con un médico o fisioterapeuta.</p></div>`:'';
 }
-function revsHtml(H){
- const r=H.filter(e=>e.note?.trim()||e.pain?.length).slice(0,5);
- return`<div class="card"><h3>Reseñas</h3>${r.length?`<ul class="revs">${r.map(e=>`<li><button type="button" data-id="${esc(e.id)}"><small>${esc(short(e.date))} · ${esc(e.title)}${FEEL[e.feel]?' · '+FEEL[e.feel]:''}</small>${e.note?.trim()?`<span class="q">${esc(e.note.trim())}</span>`:''}${e.pain?.length?`<span class="pz">${e.pain.map(z=>`<span class="chip cX">${esc(z)}</span>`).join('')}</span>`:''}</button></li>`).join('')}</ul>`:'<p class="rnote" style="margin:0">Toca una sesión de la lista y cuenta cómo te fue. Aquí verás las últimas.</p>'}</div>`;
-}
 function kmHtml(H){
  const c={};H.forEach(e=>{if(e.km!=null){const k=ACT[e.act]?e.act:'run';c[k]=c[k]||{km:0,n:0};c[k].km+=+e.km||0;c[k].n++}});
  const k=Object.keys(ACT).filter(k=>c[k]);
  return k.length?`<div class="card"><h3>Tus actividades</h3><ul class="exl">${k.map(k=>`<li><span>${ACT[k].chip} <small class="mt">${c[k].n} ${c[k].n===1?'salida':'salidas'}</small></span><b>${c[k].km.toFixed(1).replace('.',',')} km</b></li>`).join('')}</ul></div>`:'';
 }
+let allH=false;
 function renderHist(){
  renderMe();
  const H=Object.entries(LOG).map(([id,e])=>({...e,id})).filter(e=>e&&e.date).sort((a,b)=>b.ts-a.ts);
  renderCare(H.length);
- if(!H.length){$('hb').innerHTML='<div class="empty">Aún no hay sesiones. Termina una sesión con el temporizador, sal a correr, caminar o pedalear con el GPS, o marca un día como hecho, y aquí verás tu racha, tus kilómetros y tus minutos por semana.</div>';return}
+ $('more').hidden=!H.length;
+ if(!H.length){$('hb').innerHTML='<div class="empty">Aquí verás tu progreso y tus reseñas cuando termines tu primera sesión.</div>';return}
  const tw=monday(new Date()),byW={};
  H.forEach(e=>{const k=monday(e.date);(byW[k]=byW[k]||{F:0,R:0,C:0,M:0,n:0});if(e.type in TYPE)byW[k][e.type]+=(+e.mins||0);if(!e.warm)byW[k].n++});
  const weeks=[];for(let i=11;i>=0;i--){const d=dparse(tw);d.setDate(d.getDate()-7*i);weeks.push(dstr(d))}
@@ -596,17 +608,16 @@ function renderHist(){
  const wm=weeks.map(k=>byW[k]?['F','R','C','M'].reduce((a,t)=>a+byW[k][t],0):0),max=Math.max(30,...wm);
  const cols=weeks.map((k,i)=>`<div class="col" title="Semana del ${short(k)}: ${wm[i]} min">${byW[k]?['F','R','C','M'].filter(t=>byW[k][t]).map(t=>`<div class="s${t}" style="height:${byW[k][t]/max*100}%"></div>`).join(''):''}</div>`).join('');
  const labs=weeks.map((k,i)=>`<span>${i%4===3?short(k):''}</span>`).join('');
- const nS=H.filter(e=>!e.warm).length;
+ const row=e=>`<li><button type="button" data-id="${esc(e.id)}"><span class="dt">${esc(short(e.date))}</span><span>${esc(e.title)}<small>${e.km!=null?km2(e.km*1000)+' km · ':''}${+e.mins||0} min${FEEL[e.feel]?' · '+FEEL[e.feel]:''}</small>${e.note?.trim()?`<span class="q">«${esc(e.note.trim())}»</span>`:''}${e.pain?.length?`<span class="pz">${e.pain.map(z=>`<span class="chip cX">${esc(z)}</span>`).join('')}</span>`:''}</span><span class="go">›</span></button></li>`;
  $('hb').innerHTML=`${painHtml(H)}<div class="kpi">
- <div class="hi"><b>${thisN} de ${state.s.days}</b><span>sesiones esta semana</span></div>
+ <div class="hi"><b>${thisN}/${state.s.days}</b><span>sesiones esta semana</span></div>
  <div><b>${streak}</b><span>${streak===1?'semana seguida':'semanas seguidas'}</span></div>
- <div><b>${kmTot.toFixed(1).replace('.',',')}</b><span>kilómetros</span></div>
- <div><b>${nS}</b><span>${nS===1?'sesión':'sesiones'} en total</span></div></div>
- <div class="hgrid"><div class="card"><h3>Minutos por semana</h3><div class="cols">${cols}</div><div class="labs">${labs}</div>
- <div class="keys">${['F','R','C','M'].map(t=>`<span class="chip c${t}">${t==='R'?'Actividad':TYPE[t]}</span>`).join('')}</div></div>
- ${revsHtml(H)}${kmHtml(H)}${loadsHtml()}<div class="card"><h3>Últimas sesiones</h3><ul class="rec">${H.slice(0,30).map(e=>`<li><button type="button" data-id="${esc(e.id)}"><span class="dt">${esc(short(e.date))}</span><span>${esc(e.title)}<small>${esc(label(e))} · ${e.km!=null?km2(e.km*1000)+' km · ':''}${+e.mins||0} min${FEEL[e.feel]?' · '+FEEL[e.feel]:''}</small></span><span class="go">›</span></button></li>`).join('')}</ul></div></div>`;
+ <div><b>${kmTot.toFixed(kmTot<100?1:0).replace('.',',')}</b><span>kilómetros en total</span></div></div>
+ <div class="card"><h3>Sesiones y reseñas</h3><ul class="rec">${H.slice(0,allH?200:4).map(row).join('')}</ul>${H.length>4?`<div class="quiet" style="margin-top:4px"><button class="lnk" type="button" id="allh">${allH?'Ver menos':`Ver todas (${H.length})`}</button></div>`:H.some(e=>e.note?.trim())?'':'<p class="rnote" style="margin:8px 0 0">Toca una sesión para contar cómo te fue.</p>'}</div>`;
+ $('hs').innerHTML=`<div class="card"><h3>Minutos por semana</h3><div class="cols">${cols}</div><div class="labs">${labs}</div>
+ <div class="keys">${['F','R','C','M'].map(t=>`<span class="chip c${t}">${t==='R'?'Actividad':TYPE[t]}</span>`).join('')}</div></div>${kmHtml(H)}${loadsHtml()}`;
 }
-$('hb').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)openEntry(b.dataset.id)});
+$('hb').addEventListener('click',e=>{if(e.target.id==='allh'){allH=!allH;renderHist();return}const b=e.target.closest('[data-id]');if(b)openEntry(b.dataset.id)});
 /* Cuidado de los datos */
 let persisted=null;
 async function protectData(){try{if(!navigator.storage?.persist)return;persisted=await navigator.storage.persisted();if(!persisted&&Object.keys(LOG).length)persisted=await navigator.storage.persist();renderCare(Object.keys(LOG).length)}catch(e){}}
@@ -630,7 +641,7 @@ $('rsf').addEventListener('change',async e=>{
 /* Ciclo de vida */
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){flushRev();if(T.on)T.hiddenAt=Date.now()}
- else{if(T.on||P.on)WL.on();if(T.on&&T.hiddenAt){const g=Math.round((Date.now()-T.hiddenAt)/1000);if(g>15)toast(`Sin GPS durante ${g} s con la pantalla apagada`);T.hiddenAt=0}}
+ else{if(!P.on&&state.done.wk!==monday(new Date())){state.sel=null;build()}if(T.on||P.on)WL.on();if(T.on&&T.hiddenAt){const g=Math.round((Date.now()-T.hiddenAt)/1000);if(g>15)toast(`Sin GPS durante ${g} s con la pantalla apagada`);T.hiddenAt=0}}
 });
 addEventListener('beforeunload',e=>{if(T.on){e.preventDefault();e.returnValue=''}});
 document.addEventListener('keydown',e=>{
@@ -641,7 +652,9 @@ document.addEventListener('keydown',e=>{
  else if(e.key==='ArrowLeft'&&!P.fin&&P.i>0)go(P.i-1);
 });
 
-renderForm();build();rctl();renderLib();
+renderForm();build();rctl();
+$('voice').checked=state.voice!==0;
+$('voice').addEventListener('change',e=>{state.voice=e.target.checked?1:0;save()});
 /* Apariencia por plataforma */
 if(window.UI&&$('look')){
  const r=$('ui-'+UI.pref());if(r)r.checked=true;

@@ -45,9 +45,11 @@ button{font:inherit;cursor:pointer;touch-action:manipulation;-webkit-user-select
 #app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 .top{background:var(--trk);color:#fff;padding:calc(var(--st) + 14px) var(--sr) 14px var(--sl);background-image:repeating-linear-gradient(180deg,transparent 0 30px,rgba(255,255,255,.13) 30px 32px)}
 .top h1{font-size:32px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#cfgb{flex:none;min-height:40px;margin:-2px 0;padding:0 16px;font-size:15px;pointer-events:auto;border:0;background:rgba(255,255,255,.2);color:#fff}
 main{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .view{padding:16px var(--sr) 28px var(--sl);max-width:900px;margin:0 auto}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:var(--sb)}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:var(--sb)}
 .tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;padding:8px 0 6px;border:0;background:none;color:var(--mut);font-size:13px;font-weight:600}
 .tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tabs button[aria-selected=true]{color:var(--trk)}
@@ -81,23 +83,28 @@ legend{font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mut)}
 
 /* Plan */
 #f{display:grid;gap:16px}
-#week{scroll-padding-inline:var(--sl) var(--sr);display:grid;grid-auto-flow:column;grid-auto-columns:minmax(92px,1fr);gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:4px;margin-inline:calc(-1*var(--sl)) calc(-1*var(--sr));padding-inline:var(--sl) var(--sr);scrollbar-width:none}
-#week::-webkit-scrollbar{display:none}
-.day{scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:start;padding:10px;min-height:112px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+#week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.day{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:8px 0;min-height:64px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.dot{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;font:700 12px/1 var(--fb)}
+.dot.no{width:8px;height:2px;margin:8px 0;border-radius:2px;background:var(--mut);opacity:.6}
+.dot.ok{background:var(--teal);color:#fff}
 .day.rest{background:transparent;color:var(--mut)}
 .day[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 1.5px var(--ink)}
-.day b{font-family:var(--fd);font-size:20px}
-.day span.t{font-weight:600;line-height:1.2;font-size:14px}
-.day small{color:var(--mut);font-size:13px;margin-top:auto}
-.day .ok{color:var(--teal);font-weight:600}
+.day b{font-family:var(--fd);font-size:18px;line-height:1.1}
 #detail{margin-top:22px}
 .dh h2{font-size:34px;margin:8px 0 4px}
 .dh p{margin:0 0 14px;color:var(--mut)}
-.bar{display:flex;height:34px;border-radius:8px;overflow:hidden;margin:16px 0;font-size:13px;font-weight:600}
-.bar div{display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden}
-.b1{background:var(--acc);color:#1a1a1d}.b2{background:var(--trk);color:#fff}.b3{background:var(--teal);color:#fff}
-.blocks{display:grid;gap:12px}
-@media(min-width:760px){.blocks{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr)}}
+.blocks{display:grid;gap:12px;margin-top:16px}
+#stats[hidden]+.rctl{margin-top:14px}
+.blocks .cfg{margin:0}.blocks .cfg .blk{padding:0 16px 8px}
+.big{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;font-size:18px}
+.quiet{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;margin-top:14px}
+.lnk{min-height:44px;padding:0 10px;border:0;background:none;color:var(--mut);font-weight:600;font-size:15px;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+#f{display:grid;gap:20px}#f .cfg{margin:0}
+.rec .q{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;margin-top:3px;font-size:15px}
+.rec .pz{margin-top:4px}
+#hs{gap:24px}#hs .card{border:0;padding:0;background:none;box-shadow:none}
+#hb{margin-bottom:16px}
 .blk ol{margin:0;padding:0;list-style:none}
 .blk h3{display:flex;justify-content:space-between;gap:8px}
 .blk h3 span{flex:none;font-family:var(--fb);font-size:14px;font-weight:500;color:var(--mut)}
@@ -135,12 +142,11 @@ legend{font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mut)}
 #splits li div{height:10px;border-radius:5px;background:var(--trk)}
 
 /* Progreso */
-.kpi{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-.kpi div{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}
-.kpi b{display:block;font-family:var(--fd);font-size:38px;line-height:1}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.kpi div{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px}
+.kpi b{display:block;font-family:var(--fd);font-size:34px;line-height:1}
 .kpi div.hi{background:var(--acc);border-color:var(--acc);color:#1a1a1d}
-.kpi span{color:var(--mut);font-size:14px}.kpi div.hi span{color:#1a1a1d}
-@media(min-width:700px){.kpi{grid-template-columns:repeat(4,1fr)}}
+.kpi span{display:block;color:var(--mut);font-size:13px;line-height:1.25;margin-top:4px}.kpi div.hi span{color:#1a1a1d}
 .cols,.labs{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px}
 .cols{height:150px;align-items:end;border-bottom:1.5px solid var(--line)}
 .col{display:flex;flex-direction:column-reverse;height:100%}
@@ -167,7 +173,6 @@ legend{font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mut)}
 #mename{width:100%;min-height:44px;padding:0;border:0;border-radius:6px;background:none;color:var(--ink);font:700 26px/1.2 var(--fd)}
 #mename::placeholder{color:var(--mut);opacity:1}
 .me small{display:block;color:var(--mut);font-size:14px}
-.sec{font-size:24px;margin:28px 0 12px}
 .mt{color:var(--mut);font-weight:400}
 .feel>span{width:100%}
 .revl{display:block;font-weight:500;text-align:start}
@@ -176,11 +181,8 @@ legend{font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mut)}
 .dark .revl textarea{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18)}.dark .revl textarea::placeholder{color:#a9a49c}
 .zones .btn{padding:0 14px;font-size:15px}
 #prate{width:100%;margin:0}.rev{width:100%}#prate .feel{justify-content:center}
-.revs{list-style:none;margin:0;padding:0}.revs li+li{border-top:1px solid var(--line)}
-.revs button{display:grid;gap:4px;width:100%;padding:10px 0;border:0;background:none;color:inherit;text-align:start}
-.revs small{color:var(--mut);font-size:13px}.revs .q{overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .pz{display:flex;flex-wrap:wrap;gap:4px}
-#wf{display:grid;gap:16px}#v-warm .acts{margin:18px 0}#whint{margin:0 0 16px}
+#wf{display:grid;gap:16px}#wgo{margin:16px 0}#whint{margin:0 0 16px;text-align:center}#whint:empty{display:none}
 #acts{margin-top:14px}#acts .seg{flex-wrap:nowrap}#acts label{flex:1;justify-content:center;padding:0 8px}
 #acts svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #actnote:empty{display:none}
@@ -249,7 +251,7 @@ legend{font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mut)}
 .notice p{margin:0 0 10px}
 #upd{position:fixed;left:var(--sl);right:var(--sr);bottom:calc(68px + var(--sb));z-index:900;min-height:52px;border:0;border-radius:12px;background:var(--acc);color:#1a1a1d;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 #ver{color:var(--mut);font-size:13px;margin-top:6px}
-#lib .libgrid button{content-visibility:auto;contain-intrinsic-size:150px 190px}
+.libgrid button{content-visibility:auto;contain-intrinsic-size:150px 190px}
 /* Figuras */
 .fig{display:block;width:100%;height:100%;color:var(--ink);--figacc:var(--trk);overflow:visible}
 .fig path,.fig circle{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
@@ -265,8 +267,6 @@ legend{font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mut)}
 .blk .ex em{grid-column:2;font-style:normal;color:var(--mut);font-size:14px;font-weight:600;text-align:start;max-width:none}
 .ex i{display:block;font-style:normal;font-size:13px;color:var(--mut)}
 .th{display:block;width:44px;height:44px;border-radius:10px;background:var(--bg);padding:3px}
-#lib{margin-top:32px}
-#lib h2{font-size:30px;margin-bottom:10px}
 .cats{display:flex;gap:6px;overflow-x:auto;margin-inline:calc(-1*var(--sl)) calc(-1*var(--sr));padding:0 var(--sr) 6px var(--sl);scrollbar-width:none}
 .cats::-webkit-scrollbar{display:none}
 .cats button{flex:none;min-height:40px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:14px}
@@ -286,31 +286,26 @@ legend{font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mut)}
 </head>
 <body>
 <div id="app">
-<header class="top"><h1 id="ttl">Plan de la semana</h1></header>
+<header class="top"><h1 id="ttl">Tu plan</h1><button class="btn" id="cfgb" type="button">Cambiar plan</button></header>
 <main id="main">
 
 <section class="view" id="v-plan">
 <div id="install"></div>
-<details class="cfg" id="cfg"><summary><span>Ajustes de la rutina</span><span id="cfgsum"></span></summary>
-<div class="in"><form id="f"></form><div class="acts"><button class="btn pri" id="regen" type="button">Nueva variación</button></div></div>
-</details>
-<details class="cfg" id="rem"><summary><span>Recordatorios</span><span id="remsum"></span></summary>
-<div class="in"><p class="rnote" style="margin:0">Añade tus días de entreno al calendario del teléfono. Te avisará con una alarma aunque la app esté cerrada.</p>
-<label class="remt">Hora del aviso <input type="time" id="remt" value="18:00"></label>
-<p id="remdays" style="margin:0"></p>
-<div class="acts"><button class="btn" id="remios" type="button">Calendario de Apple</button><button class="btn" id="remgoo" type="button">Google Calendar</button></div>
-<p class="rnote" style="margin:0">Si cambias de plan, borra el evento anterior del calendario y vuelve a añadirlo.</p></div>
-</details>
 <div id="week" role="group" aria-label="Días de la semana"></div>
 <section id="detail"></section>
-<section id="lib"><h2>Ejercicios</h2><div class="cats" id="libcats" role="group" aria-label="Categorías"></div><div class="libgrid" id="libgrid"></div></section>
 </section>
 
 <section class="view" id="v-warm" hidden>
-<p class="rnote" id="whint"></p>
 <div class="card"><form id="wf"></form></div>
-<div class="acts"><button class="btn pri" id="wgo" type="button">Empezar</button><button class="btn" id="wnew" type="button">Otra combinación</button></div>
+<button class="btn pri big" id="wgo" type="button">Empezar</button>
+<p class="rnote" id="whint"></p>
 <div id="wlist"></div>
+<div class="quiet"><button class="lnk" id="wnew" type="button">Cambiar ejercicios</button></div>
+</section>
+
+<section class="view" id="v-lib" hidden>
+<div class="cats" id="libcats" role="group" aria-label="Categorías"></div>
+<div class="libgrid" id="libgrid"></div>
 </section>
 
 <section class="view" id="v-run" hidden>
@@ -321,39 +316,48 @@ legend{font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mut)}
 <input type="radio" name="act" id="act-bike" value="bike"><label for="act-bike"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5L9 9h6l3.5 7.5M9 9l3.5 7.5L15 9M7.5 9H10M15 9l-1-3h3"/></svg>Bici</label>
 </div></fieldset>
 <div id="rstep" hidden><div><b id="rsn"></b><small id="rsd"></small></div><span class="tm" id="rst"></span></div>
-<div class="stats">
+<div class="stats" id="stats" hidden>
 <div><b id="sTime">0:00</b><span>Tiempo</span></div>
 <div><b id="sDist">0,00</b><span>Kilómetros</span></div>
 <div><b id="sPace">–:––</b><span id="lPace">Ritmo actual /km</span></div>
 <div><b id="sAvg">–:––</b><span id="lAvg">Ritmo medio /km</span></div>
 </div>
 <div class="rctl" id="rctl"><button class="btn pri" id="rgo" type="button">Empezar a correr</button></div>
-<div class="opts seg tog"><input type="checkbox" id="voice" checked><label for="voice">Avisos por voz</label></div>
 <p class="rnote" id="actnote"></p>
-<p class="rnote" id="rnote"><strong>Mantén la pantalla encendida.</strong> En iPhone el GPS se detiene si bloqueas el teléfono o cambias de app. La app intenta que la pantalla no se apague sola.</p>
+<p class="rnote" id="rnote">Deja la pantalla encendida: si bloqueas el teléfono, el GPS puede pararse.</p>
 <ol id="splits"></ol>
 </section>
 
 <section class="view" id="v-prog" hidden>
 <div class="me"><span id="meav" aria-hidden="true"></span><label><input id="mename" type="text" maxlength="30" placeholder="Escribe tu nombre" aria-label="Tu nombre" autocomplete="given-name" enterkeyhint="done"><small id="mesub"></small></label></div>
-<div id="care"></div>
 <div id="hb"></div>
-<h2 class="sec">Ajustes de la app</h2>
+<div id="care"></div>
+<details class="cfg" id="more" hidden><summary><span>Estadísticas</span></summary><div class="in" id="hs"></div></details>
+<details class="cfg" id="rem"><summary><span>Recordatorios</span><span id="remsum"></span></summary>
+<div class="in"><p class="rnote" style="margin:0">Añade tus días de entreno al calendario del teléfono. Te avisará con una alarma aunque la app esté cerrada.</p>
+<label class="remt">Hora del aviso <input type="time" id="remt" value="18:00"></label>
+<p id="remdays" style="margin:0"></p>
+<div class="acts"><button class="btn" id="remios" type="button">Calendario de Apple</button><button class="btn" id="remgoo" type="button">Google Calendar</button></div>
+<p class="rnote" style="margin:0">Si cambias de plan, borra el evento anterior del calendario y vuelve a añadirlo.</p></div>
+</details>
+<details class="cfg" id="app-set"><summary><span>Ajustes de la app</span></summary><div class="in">
 <fieldset id="look"><legend>Apariencia</legend><div class="seg"><input type="radio" name="ui" id="ui-auto" value="auto"><label for="ui-auto">Automática</label><input type="radio" name="ui" id="ui-ios" value="ios"><label for="ui-ios">iPhone</label><input type="radio" name="ui" id="ui-md" value="md"><label for="ui-md">Android</label></div></fieldset>
+<div class="seg tog"><input type="checkbox" id="voice" checked><label for="voice">Avisos por voz al correr, caminar o pedalear</label></div>
 <div class="tools"><button class="btn" id="bk" type="button">Copia de seguridad</button><button class="btn" id="rs" type="button">Restaurar copia</button><input type="file" id="rsf" accept="application/json,.json" hidden></div>
-<p class="rnote">Tus datos se guardan solo en este teléfono. Haz una copia de seguridad de vez en cuando.</p>
-<p id="ver"></p>
+<p class="rnote" style="margin:0">Tus datos se guardan solo en este teléfono. Haz una copia de vez en cuando.</p>
+<p id="ver"></p></div></details>
 </section>
 
 </main>
 <nav class="tabs" role="tablist">
 <button type="button" role="tab" data-v="plan" aria-selected="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Plan</button>
 <button type="button" role="tab" data-v="warm" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-4 0-6 2-9.5z"/></svg>Calentar</button>
+<button type="button" role="tab" data-v="lib" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M7 7v10M3.5 9.5v5M17 7v10M20.5 9.5v5M7 12h10"/></svg>Ejercicios</button>
 <button type="button" role="tab" data-v="run" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7"/></svg>Actividad</button>
 <button type="button" role="tab" data-v="prog" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg>Perfil</button>
 </nav>
 </div>
-<button id="upd" type="button" hidden>Hay una versión nueva · Toca para actualizar</button>
+<button id="upd" type="button" hidden>Versión nueva · Actualizar</button>
 
 <div class="sheet dark" id="player" hidden role="dialog" aria-modal="true" aria-label="Sesión en curso">
 <div class="ptop"><span id="pc"></span><button class="btn" id="pclose" type="button">Salir</button></div>
@@ -365,6 +369,12 @@ legend{font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mut)}
 <div id="prate" hidden></div>
 </div>
 <div class="pctl"><button class="btn" id="pprev" type="button">Anterior</button><button class="btn" id="ppause" type="button">Pausa</button><button class="btn pri" id="pnextb" type="button">Siguiente</button></div>
+</div>
+
+<div class="sheet" id="cfgs" hidden role="dialog" aria-modal="true" aria-labelledby="cfgh">
+<div class="hd"><h2 id="cfgh">Cambiar plan</h2><button class="btn pri" id="cfgx" type="button">Listo</button></div>
+<form id="f"></form>
+<div class="quiet"><button class="lnk" id="regen" type="button">Mantener el plan con otros ejercicios</button></div>
 </div>
 
 <div class="sheet" id="entry" hidden role="dialog" aria-modal="true" aria-labelledby="eh">
