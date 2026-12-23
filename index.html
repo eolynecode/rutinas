@@ -142,7 +142,7 @@ legend{font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mut)}
 #splits li div{height:10px;border-radius:5px;background:var(--trk)}
 
 /* Progreso */
-.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.kpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .kpi div{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px}
 .kpi b{display:block;font-family:var(--fd);font-size:34px;line-height:1}
 .kpi div.hi{background:var(--acc);border-color:var(--acc);color:#1a1a1d}
@@ -186,6 +186,24 @@ legend{font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mut)}
 #acts{margin-top:14px}#acts .seg{flex-wrap:nowrap}#acts label{flex:1;justify-content:center;padding:0 8px}
 #acts svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #actnote:empty{display:none}
+
+/* Objetivo, récords y rutinas propias */
+#goal{margin-bottom:12px}
+.gt{display:flex;justify-content:space-between;align-items:center;gap:8px}.gt b{display:block;font:700 30px/1.1 var(--fd)}.gt span{color:var(--mut);font-size:14px}
+.gbar{height:10px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:10px}.gbar i{display:block;height:100%;border-radius:9px;background:var(--acc)}
+#goal .seg{margin-top:16px}.gst{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:14px}.gst b{min-width:3em;text-align:center;font:700 34px/1 var(--fd);font-variant-numeric:tabular-nums}.gst .btn{width:56px;padding:0;font-size:24px}
+.win{display:grid;gap:2px;margin:0 0 12px;padding:12px 16px;border-radius:14px;background:var(--acc);color:#1a1a1d;text-align:start}.win b{font-weight:700}
+.gl{margin:0 0 12px;opacity:.8;text-align:center}.up{color:var(--teal)}.rc{display:block}
+#mine{margin-bottom:16px}.rec.mr button{grid-template-columns:minmax(0,1fr) auto}
+.libgrid button[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:-3px}
+.libgrid button[aria-pressed=true] b::before{content:"✓ ";color:var(--teal)}
+#selbar{position:sticky;bottom:10px;z-index:5;display:flex;align-items:center;gap:6px;margin-top:14px;padding:8px 8px 8px 18px;border-radius:99px;background:var(--ink);color:var(--bg);box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#selbar span{flex:1;font-weight:600}#selbar .lnk{color:inherit;text-decoration:none}#selok:disabled{opacity:.45}
+.me2{display:grid;gap:20px}.revl input{display:block;width:100%;min-height:48px;margin-top:6px;padding:0 14px;font:16px var(--fb);color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:12px}
+.ord{list-style:none;margin:0;padding:0}.ord li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.ord li:first-child{border-top:0}
+.ord .th{flex:none}.ord b{flex:1;font-weight:500;line-height:1.25}.ord button{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:none;color:var(--mut);font-size:18px}.ord button:disabled{opacity:.3}
+.seg.wd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.seg.wd label{justify-content:center;padding:0!important;font-size:14px}
+.seg.wd input:checked+label::before{content:none!important}
 
 /* Hojas y reproductor */
 .sheet{position:fixed;inset:0;z-index:1000;background:var(--bg);overflow-y:auto;padding:calc(var(--st) + 12px) var(--sr) calc(var(--sb) + 20px) var(--sl)}
@@ -306,8 +324,10 @@ legend{font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mut)}
 </section>
 
 <section class="view" id="v-lib" hidden>
+<div id="mine"></div>
 <div class="cats" id="libcats" role="group" aria-label="Categorías"></div>
 <div class="libgrid" id="libgrid"></div>
+<div id="selbar" hidden><span id="seln" role="status"></span><button class="lnk" id="selno" type="button">Cancelar</button><button class="btn pri" id="selok" type="button">Seguir</button></div>
 </section>
 
 <section class="view" id="v-run" hidden>
@@ -332,6 +352,7 @@ legend{font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mut)}
 
 <section class="view" id="v-prog" hidden>
 <div class="me"><span id="meav" aria-hidden="true"></span><label><input id="mename" type="text" maxlength="30" placeholder="Escribe tu nombre" aria-label="Tu nombre" autocomplete="given-name" enterkeyhint="done"><small id="mesub"></small></label></div>
+<div class="card" id="goal"></div>
 <div id="hb"></div>
 <div id="care"></div>
 <details class="cfg" id="more" hidden><summary><span>Estadísticas</span></summary><div class="in" id="hs"></div></details>
@@ -360,6 +381,11 @@ legend{font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mut)}
 </nav>
 </div>
 <button id="upd" type="button" hidden>Versión nueva · Actualizar</button>
+
+<div class="sheet" id="mines" hidden role="dialog" aria-modal="true" aria-labelledby="mih">
+<div class="hd"><h2 id="mih"></h2><button class="btn" id="mix" type="button">Cerrar</button></div>
+<div id="mib"></div>
+</div>
 
 <div class="sheet dark" id="player" hidden role="dialog" aria-modal="true" aria-label="Sesión en curso">
 <div class="ptop"><span id="pc"></span><button class="btn" id="pclose" type="button">Salir</button></div>

@@ -136,7 +136,7 @@ function strength(r,S,split,m){
 function buildStrength(S,list,sets,reps,rest){
  const it=[],st=[],K='Bloque principal',cs=CORE_S[S.lvl],used=list.filter(Boolean);
  used.forEach((x,j)=>{
-  const core=x.c==='core'||x.iso;
+  const core=x.c==='core'||x.c==='cardio'||x.iso;
   // Datos para la progresión: objetivo de la serie y si se usa peso
   const[lo,hi]=String(reps).split('-').map(Number),w=S.eq!=='c'&&S.eq!=='b'&&[...x.e].some(e=>e==='m'||e==='g');
   const inc=x.e.includes('m')?'m':'g';
@@ -249,7 +249,7 @@ function tailor(d,eq,sw,Z,csw){
   if(!has(Z,LOW,ESP))return d;
   const s=Math.min(20,Math.round(mins(d.steps)*.75))*60;return out({walk:true,title:'Caminata suave',W:{it:[],st:[]},C:{it:[],st:[]},M:{it:[{n:'Caminar',d:fmt(s)+' · sin prisa'}],st:[{n:'Caminar',d:'Ritmo cómodo. Para si te molesta',s,k:K,run:'walk'}]}});
  }
- const move=!has(Z,LOW,ESP),fill=(st,from,k,pool)=>{const h=st.slice(0,from),l=st.slice(from),per=l[0]?.s||30,tpl=l[0]||{d:'',k:''};const o=l.filter(x=>safe(x.n,Z));for(const n of pool)if(o.length<k&&safe(n,Z)&&!o.some(x=>x.n===n))o.push({...tpl,n,s:per});return[...(move?h:[]),...o]};
+ const move=!has(Z,LOW,ESP),fill=(st,from,k,pool)=>{if(!st.length)return[];const h=st.slice(0,from),l=st.slice(from),per=l[0]?.s||30,tpl=l[0]||{d:'',k:''};const o=l.filter(x=>safe(x.n,Z));for(const n of pool)if(o.length<k&&safe(n,Z)&&!o.some(x=>x.n===n))o.push({...tpl,n,s:per});return[...(move?h:[]),...o]};
  const wrap=st=>({st,it:st.map(x=>({n:x.n,d:fmt(x.s)}))});
  const drills=uniq(Object.values(DRILLS).flat()).filter(n=>!byName(n));
  const W=wrap(fill(d.W.st,1,4,drills).map(x=>x.run&&has(Z,NECK)?{...x,n:'Marcha rápida',d:'Sube las pulsaciones poco a poco',run:''}:x));
@@ -265,8 +265,17 @@ function tailor(d,eq,sw,Z,csw){
   const free=EX.filter(y=>usable(y,eq)&&safe(y.n,Z)&&!l.includes(y)&&(y.c!=='cardio'||d.t==='C'));
   l[j]=free.find(y=>y.c===x.c)||free[(j*5)%(free.length||1)]||null;
  });
- if(l.filter(Boolean).length<3||!W.st.length)return null;
+ if(l.filter(Boolean).length<Math.min(3,list.length)||(d.W.st.length&&!W.st.length))return null;
  return out({W,C,M:{...d.M,...d.M.make(l,true),list:l}});
+}
+/* Rutina creada por el usuario. Tiene la misma forma que un día del plan */
+function custom(m,S){
+ const slots=m.ex.map(byName).filter(Boolean),r=rng([...m.id].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)),no={it:[],st:[]};
+ const up=slots.some(x=>['brazo','empuje','tiron'].includes(x.c)),lo=slots.some(x=>x.c==='pierna'),key=lo&&!up?'L':up&&!lo?'U':'G';
+ const reps=(S.goal==='fue'?SCH.fue:SCH.res)[S.lvl][1],T={...S,eq:'g'};
+ const make=(l,soft)=>buildStrength(T,l,soft?Math.max(2,m.sets-1):m.sets,reps,m.rest);
+ const W=m.xt?warmup(r,S,'F',5,key):no,C=m.xt?cooldown(r,S,'F',3):no,M={title:m.n,slots,make,...make(slots)};
+ return{t:'F',mine:m.id,wk:{L:'leg',U:'arm',G:'full'}[key],title:m.n,W,M,C,steps:[...W.st,...M.st,...C.st]};
 }
 /* Sesiones sueltas: calentar, movilidad y estirar */
 const WARM={full:{n:'Cuerpo completo',k:'G'},run:{n:'Para correr',k:'R'},arm:{n:'Brazos y torso',k:'U'},leg:{n:'Piernas y bici',k:'L'},mov:{n:'Movilidad'},est:{n:'Estirar'}};
@@ -298,5 +307,5 @@ const LIB=[...EX.map(x=>({n:x.n,c:x.c,t:x.t,e:x.e})),
  ...FLOWS.map(n=>({n,c:'movil',t:'Lento y con buena respiración',e:'c'}))];
 const info=n=>{const x=LIB.find(x=>x.n===n);return x?{...x,cat:CATN[x.c],mus:MUS[x.c],eq:[...x.e].map(e=>EQN[e]).join(' o ')}:null};
 
-window.R={tailor,alts,byName,safe,WARM,warm,DAYS,TYPE,DEF,GROUPS,plan,mins,fmt,mmss,clamp,LIB,CATN,info};
+window.R={custom,tailor,alts,byName,safe,WARM,warm,DAYS,TYPE,DEF,GROUPS,plan,mins,fmt,mmss,clamp,LIB,CATN,info};
 })();
