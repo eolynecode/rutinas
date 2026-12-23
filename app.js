@@ -2,7 +2,7 @@
 const {DAYS,TYPE,DEF,GROUPS,plan,mins,fmt,mmss,clamp}=R;
 const $=id=>document.getElementById(id);
 const SKEY='rm.state.v1',LKEY='rm.log.v1',VKEY='rm.live.v1',PKEY='rm.prog.v1';
-const VERSION='10 · 23 dic 2026';
+const VERSION='11 · 23 dic 2026';
 const DEMO=/^#demo(\d*)$/.exec(location.hash),DF=DEMO?(+DEMO[1]||1):1;
 const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(/mac/i.test(navigator.platform)&&navigator.maxTouchPoints>1);
 const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -89,7 +89,7 @@ function show(v){
  for(const s of VIEWS)$('v-'+s).hidden=s!==v;
  $('ttl').textContent={plan:'Tu plan',warm:'Calentar',lib:'Ejercicios',run:T.title||'Actividad',prog:'Perfil'}[v];
  $('main').scrollTop=scrollMem[v]||0;
- if(v==='run'){initMap();startWatch();setTimeout(()=>map&&map.invalidateSize(),50)}
+ if(v==='run'){initMap();startWatch();requestAnimationFrame(()=>map.wake())}
  else if(!T.on)stopWatch();
  if(v==='prog')renderHist();
  if(v==='warm')renderWarm();
@@ -521,19 +521,23 @@ bindRev($('prate'),()=>LOG[P.entry]);
 
 /* GPS */
 const T={act:ACT[state.act]?state.act:'run',on:false,paused:false,segs:[],dist:0,acc:0,res:0,startAt:0,splits:[],lastSplit:0,script:null,si:-1,day:null,title:'',tm:0,ticks:0,hiddenAt:0,gap:0};
-let map=null,meMk=null,lines=[],follow=true,watchId=null;
+let watchId=null;
 const geo=DEMO?demoGeo():navigator.geolocation;
 function demoGeo(){return{watchPosition(cb){let a=0;const c=[40.4168,-3.7038],R0=400;return setInterval(()=>{a+=3.2*DF/R0;const lat=c[0]+R0*Math.sin(a)/111320,lng=c[1]+R0*(1-Math.cos(a))/(111320*Math.cos(c[0]*Math.PI/180));cb({coords:{latitude:lat,longitude:lng,accuracy:8},timestamp:Date.now()})},1000)},clearWatch(i){clearInterval(i)}}}
 function hav(a,b){const r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dg/2)**2;return 12742000*Math.asin(Math.sqrt(x))}
 function gpsStatus(c,t){const g=$('gps');g.className=c;g.textContent=t}
-const tiles=()=>L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});
-function initMap(){
- if(map||!window.L){if(!window.L)gpsStatus('bad','Mapa sin conexión');return}
- map=L.map('map',{zoomControl:false}).setView([40.4168,-3.7038],3);
- tiles().addTo(map);
- map.on('dragstart',()=>follow=false);
-}
-$('recenter').addEventListener('click',()=>{follow=true;if(meMk&&map)map.setView(meMk.getLatLng(),Math.max(map.getZoom(),16))});
+/* El mapa vive en mapa.js. Empieza donde terminó tu última ruta */
+const lastSpot=()=>{let b=null;for(const e of Object.values(LOG))if(e?.route?.length&&(!b||e.ts>b.ts))b=e;const p=b?.route.at(-1)?.at(-1);return p?{pt:[p[0],p[1]],z:14}:{pt:[40.4168,-3.7038],z:4}};
+const map=MAPA.live($('map'),{dist:hav,start:lastSpot,onfollow:()=>camBtn(),visible:()=>view==='run'&&$('entry').hidden&&$('player').hidden});
+function initMap(){map.init().then(()=>$('map').classList.remove('off'),()=>{$('map').classList.add('off')})}
+addEventListener('online',()=>{if(view==='run')initMap()});
+/* Un solo botón: vuelve a tu posición o, si ya te sigue, elige si el mapa gira contigo */
+const turning=()=>state.nav!==false;
+function camBtn(){const b=$('recenter');b.hidden=map.following&&!T.on;b.textContent=!map.following?'Centrar':turning()?'Norte arriba':'Girar conmigo'}
+$('recenter').addEventListener('click',()=>{
+ if(!map.following)map.center();else{state.nav=!turning();save();map.turn(turning())}
+ camBtn();
+});
 function startWatch(){
  if(watchId!=null)return;
  if(!geo){gpsStatus('bad','Sin GPS en este dispositivo');return}
@@ -548,12 +552,13 @@ function onErr(e){
 function onPos(p){
  const c=p.coords,pt=[c.latitude,c.longitude],now=p.timestamp||Date.now();
  gpsStatus(c.accuracy<=20?'good':c.accuracy<=35?'weak':'bad',`GPS ±${Math.round(c.accuracy)} m`);
- if(map){if(!meMk){meMk=L.circleMarker(pt,{radius:8,color:'#fff',weight:3,fillColor:'#c4472c',fillOpacity:1}).addTo(map);map.setView(pt,16)}else meMk.setLatLng(pt);if(follow)map.panTo(pt,{animate:false})}
- if(!T.on||T.paused||c.accuracy>35)return;
+ const ok=c.accuracy<=35;
+ if(!T.on||T.paused){map.fix(pt,ok);return}
+ if(!ok)return;
  const seg=T.segs[T.segs.length-1],last=seg[seg.length-1];
- if(last){const d=hav(last,pt),dt=(now-last[2])/1000;if(d<4)return;if(dt>0&&d/dt>ACT[T.act].max*DF)return;T.dist+=d}
+ if(last){const d=hav(last,pt),dt=(now-last[2])/1000;if(d<4||(dt>0&&d/dt>ACT[T.act].max*DF)){map.near();map.fix(pt,d<4);return}T.dist+=d}
  seg.push([pt[0],pt[1],now]);
- lines[lines.length-1]?.addLatLng(pt);
+ map.route(T.segs,true);map.fix(pt,true);
  const A=ACT[T.act];
  while(Math.floor(T.dist/1000/A.sp)>T.splits.length){const e=elapsed(),s=(e-T.lastSplit)/1000;T.splits.push(Math.round(s));T.lastSplit=e;say(`Kilómetro ${T.splits.length*A.sp}. `+(A.kmh?`Velocidad media ${Math.round(A.sp*3600/s)} kilómetros por hora.`:`Ritmo ${sayTime(s)} por kilómetro.`));beep(880,.3);buzz([20,40,20]);renderSplits()}
 }
@@ -596,7 +601,7 @@ function linkRun(i){
 function unlink(){T.script=null;T.title='';T.day=null;$('rstep').hidden=true;$('ttl').textContent='Actividad';rctl()}
 function rctl(){
  const c=$('rctl'),A=ACT[T.act],r=$('act-'+T.act);
- if(r)r.checked=true;$('acts').hidden=T.on;$('stats').hidden=!T.on;
+ if(r)r.checked=true;$('acts').hidden=T.on;$('v-run').classList.toggle('on',T.on);camBtn();$('stats').hidden=!T.on;
  $('lPace').textContent=A.kmh?'Velocidad km/h':'Ritmo actual /km';$('lAvg').textContent=A.kmh?'Media km/h':'Ritmo medio /km';
  if(!T.on)$('sPace').textContent=$('sAvg').textContent=speed(NaN,A);
  $('actnote').textContent=T.act==='bike'?'Usa un soporte y mira la carretera: la velocidad te llega por voz cada 5 km.':'';
@@ -609,30 +614,29 @@ $('acts').addEventListener('change',e=>{
  if(T.script)unlink();
  T.act=state.act=e.target.value;save();rctl();
 });
-function newLine(){if(map){const l=L.polyline([],{color:'#c4472c',weight:5,opacity:.9}).addTo(map);lines.push(l)}else lines.push(null)}
+const ZOOM={walk:17.2,run:16.8,bike:16};
 function startRun(){
  unlockAudio();WL.on();
  try{speechSynthesis?.cancel()}catch(e){}
  Object.assign(T,{on:true,paused:false,segs:[[]],dist:0,acc:0,res:Date.now(),startAt:Date.now(),splits:[],lastSplit:0,si:-1,ticks:0,gap:0});
- lines.forEach(l=>l&&l.remove());lines=[];newLine();
- $('splits').innerHTML='';startWatch();follow=true;
+ $('splits').innerHTML='';startWatch();map.route(T.segs,true);map.turn(turning());map.mode(true,ZOOM[T.act]);
  T.tm=setInterval(tickRun,500);tickRun();rctl();
  say(T.script?'Empezamos. '+T.title:'Empezamos');buzz(30);
 }
 function pauseRun(){
- if(T.paused){T.res=Date.now();T.paused=false;T.segs.push([]);newLine();say('Seguimos')}
- else{T.acc+=Date.now()-T.res;T.paused=true;say('Pausa')}
+ if(T.paused){T.res=Date.now();T.paused=false;T.segs.push([]);map.route(T.segs,true);say('Seguimos')}
+ else{T.acc+=Date.now()-T.res;T.paused=true;map.route(T.segs,false);say('Pausa')}
  rctl();tickRun();buzz(20);
 }
 function stopRun(){
  if(!T.paused)T.acc+=Date.now()-T.res;
- T.on=false;T.paused=false;clearInterval(T.tm);WL.off();
+ T.on=false;T.paused=false;clearInterval(T.tm);WL.off();map.route(T.segs,false);map.mode(false);
  if(view!=='run')stopWatch();
  say(ACT[T.act].end);buzz([30,60,30]);rctl();openSummary(false);
 }
 function resetRun(){
  localStorage.removeItem(VKEY);
- lines.forEach(l=>l&&l.remove());lines=[];
+ map.route([],false);
  Object.assign(T,{segs:[],dist:0,acc:0,splits:[],script:null,title:'',day:null});
  $('rstep').hidden=true;$('splits').innerHTML='';
  for(const[k,v]of[['sTime','0:00'],['sDist','0,00']])$(k).textContent=v;
@@ -646,14 +650,8 @@ function simplify(segs){
 let smap=null,pendingDel=null;
 function sheetMap(route){
  if(smap){smap.remove();smap=null}
- if(!window.L||!route?.length||!route.some(s=>s.length))return;
- setTimeout(()=>{
-  smap=L.map('smap',{zoomControl:false,attributionControl:true});tiles().addTo(smap);
-  const all=[];route.forEach(s=>{if(s.length){L.polyline(s.map(p=>[p[0],p[1]]),{color:'#c4472c',weight:5}).addTo(smap);all.push(...s.map(p=>[p[0],p[1]]))}});
-  L.circleMarker(all[0],{radius:6,color:'#fff',weight:2,fillColor:'#22715f',fillOpacity:1}).addTo(smap);
-  L.circleMarker(all[all.length-1],{radius:6,color:'#fff',weight:2,fillColor:'#1a1a1d',fillOpacity:1}).addTo(smap);
-  smap.fitBounds(L.latLngBounds(all),{padding:[24,24]});
- },60);
+ const r=(route||[]).filter(x=>x.length);
+ if(r.length)smap=MAPA.route($('smap'),r);
 }
 function statsHtml(e){
  const dur=e.dur??e.mins*60,A=actOf(e);
@@ -826,7 +824,7 @@ $('rsf').addEventListener('change',async e=>{
 /* Ciclo de vida */
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){flushRev();if(T.on)T.hiddenAt=Date.now()}
- else{if(!P.on&&state.done.wk!==monday(new Date())){state.sel=null;build()}if(T.on||P.on)WL.on();if(T.on&&T.hiddenAt){const g=Math.round((Date.now()-T.hiddenAt)/1000);if(g>15)toast(`Sin GPS durante ${g} s con la pantalla apagada`);T.hiddenAt=0}}
+ else{if(!P.on&&state.done.wk!==monday(new Date())){state.sel=null;build()}if(T.on||P.on)WL.on();if(T.on&&T.hiddenAt){const g=Math.round((Date.now()-T.hiddenAt)/1000);if(g>15)toast(`Sin GPS durante ${g} s con la pantalla apagada`);T.hiddenAt=0}if(view==='run')map.wake()}
 });
 addEventListener('beforeunload',e=>{if(T.on){e.preventDefault();e.returnValue=''}});
 document.addEventListener('keydown',e=>{

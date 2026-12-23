@@ -28,7 +28,6 @@ UI.apply();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',(
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -116,9 +115,18 @@ legend{font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mut)}
 
 /* Correr */
 #v-run{padding-top:0}
-.mapw{position:relative;margin-inline:calc(-1*var(--sl)) calc(-1*var(--sr));height:min(42dvh,420px);background:var(--line)}
+.mapw{position:relative;margin-inline:calc(-1*var(--sl)) calc(-1*var(--sr));height:min(42dvh,420px);background:light-dark(#f4f1ec,#17191d);overflow:hidden}
+#v-run.on .mapw{height:clamp(170px,100dvh - var(--rh,405px) - env(safe-area-inset-top) - env(safe-area-inset-bottom),560px)}#v-run.on:has(#rstep:not([hidden])){--rh:520px}
 #map{position:absolute;inset:0}
-#recenter{position:absolute;right:12px;bottom:34px;z-index:500;min-height:44px;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:0 12px;font-weight:600}
+#map.off::after,.nomap{content:"Ahora no se puede mostrar el mapa, pero tu ruta se guarda igual.";position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:48px 32px;margin:0;color:var(--mut)}
+.puck{width:44px;height:44px;position:relative;pointer-events:none}
+.puck b{position:absolute;inset:12px;border-radius:50%;background:light-dark(#d4431f,#ff7a52);border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.4)}
+.puck svg{position:absolute;inset:0;fill:light-dark(#d4431f,#ff7a52);stroke:#fff;stroke-width:2;stroke-linejoin:round;opacity:0;transition:opacity .3s}.puck.dir svg{opacity:1}
+.puck i{position:absolute;inset:2px;border-radius:50%;background:light-dark(#d4431f,#ff7a52);opacity:.18}
+.puck.live i{animation:puck 2.4s ease-out infinite}@keyframes puck{from{transform:scale(.5);opacity:.4}to{transform:scale(1.6);opacity:0}}
+@media(prefers-reduced-motion:reduce){.puck.live i{animation:none}}
+.pin{width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.4)}.pin.ini{background:#22715f}.pin.fin{background:#1a1a1d}
+#recenter{position:absolute;right:12px;bottom:44px;z-index:500;min-height:44px;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:0 12px;font-weight:600}
 #gps{position:absolute;left:12px;top:12px;z-index:500;background:var(--card);color:var(--ink);border-radius:99px;padding:4px 12px;font-size:13px;font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.2)}
 #gps::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mut);margin-right:6px;vertical-align:1px}
 #gps.good::before{background:#2bb673}#gps.weak::before{background:var(--acc)}#gps.bad::before{background:var(--trk)}
@@ -209,7 +217,7 @@ legend{font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mut)}
 .sheet{position:fixed;inset:0;z-index:1000;background:var(--bg);overflow-y:auto;padding:calc(var(--st) + 12px) var(--sr) calc(var(--sb) + 20px) var(--sl)}
 .sheet .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
 .sheet h2{font-size:32px}
-#smap{height:260px;border-radius:12px;overflow:hidden;margin:12px 0;background:var(--line)}
+#smap{position:relative;height:280px;border-radius:12px;overflow:hidden;margin:12px 0;background:var(--line)}
 .feel{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .feel .btn{min-height:44px}
 .feel .btn[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1a1a1d}
@@ -252,7 +260,7 @@ legend{font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mut)}
 .pctl .btn{border-color:rgba(255,255,255,.4);min-height:56px}
 .dark .feel .btn{border-color:rgba(255,255,255,.4)}
 @media(prefers-reduced-motion:no-preference){.pbar div{transition:width .3s}#arc{transition:stroke-dashoffset .25s linear}}
-.leaflet-container{font:inherit}
+.maplibregl-map{font:inherit}.maplibregl-map .maplibregl-ctrl-attrib.maplibregl-compact{font-size:10px;background:light-dark(#ffffffd9,#1c1f24e6);color:light-dark(#333,#c9ced6)}.maplibregl-map .maplibregl-ctrl-attrib a{color:inherit}.maplibregl-map .maplibregl-ctrl-attrib-button{background-color:light-dark(#ffffffd9,#c9ced6)}#recenter[hidden]{display:none}
 /* Respuesta táctil y transiciones */
 .btn,.day,.ex,.libgrid button,.cats button,.rec button,.tabs button,.seg label{transition:transform .12s ease,background-color .15s,opacity .15s}
 .btn:active,.day:active,.ex:active,.libgrid button:active,.cats button:active,.rec button:active,.seg label:active{transform:scale(.97)}
@@ -420,7 +428,7 @@ legend{font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mut)}
 <div class="quiet"><button class="lnk" id="dback" type="button" hidden></button></div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="mapa.js"></script>
 <script src="rutinas.js"></script>
 <script src="figuras.js"></script>
 <script src="app.js"></script>
