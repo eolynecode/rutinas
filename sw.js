@@ -1,6 +1,6 @@
 /* Guarda la app para que abra sin conexión. Sube VERSION al cambiar archivos. */
-const VERSION='rutinas-v12';
-const SHELL=['./','index.html','rutinas.js','mapa.js','figuras.js','temas.css','app.js','manifest.webmanifest','icons/icon-180.png','icons/icon-192.png',
+const VERSION='rutinas-v15';
+const SHELL=['./','index.html','rutinas.js','mapa.js','fiesta.js','figuras.js','temas.css','app.js','manifest.webmanifest','icons/icon-180.png','icons/icon-192.png',
  'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.2/maplibre-gl.min.js','https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.2/maplibre-gl.min.css'];
 // cache:'reload' evita copiar archivos viejos de la caché del navegador
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});

@@ -197,8 +197,12 @@ legend{font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mut)}
 
 /* Objetivo, récords y rutinas propias */
 #goal{margin-bottom:12px}
-.gt{display:flex;justify-content:space-between;align-items:center;gap:8px}.gt b{display:block;font:700 30px/1.1 var(--fd)}.gt span{color:var(--mut);font-size:14px}
-.gbar{height:10px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:10px}.gbar i{display:block;height:100%;border-radius:9px;background:var(--acc)}
+.gt{display:flex;align-items:center;gap:20px}.rg{position:relative;flex:none;width:132px;height:132px}.rg svg{display:block;width:100%;height:100%}.rg circle{fill:none}
+.rg .rb{stroke:var(--trk);stroke-width:18;opacity:.2}.rg .ra{stroke:var(--trk);stroke-width:18;stroke-linecap:round}.rg .rc1{fill:var(--trk)}.rg .rc2{fill:#f2cf1d}.rg .rs{fill:#000;opacity:0}.rg .mas .rs{opacity:.28}
+.rg p{position:absolute;inset:0;margin:0;display:grid;place-content:center;text-align:center}.rg b{font:700 34px/1 var(--fd);font-variant-numeric:tabular-nums}.rg span,.gx span{color:var(--mut);font-size:14px}
+@media(max-width:350px){.gt{gap:14px}.rg{width:116px;height:116px}.gt .gx b{font-size:22px}}
+.gx{min-width:0}.gx span,.gx b{display:block}.gx b{font:700 26px/1.1 var(--fd);margin:2px 0 4px;text-wrap:balance}.gx .lnk{padding-inline:0}
+
 #goal .seg{margin-top:16px}.gst{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:14px}.gst b{min-width:3em;text-align:center;font:700 34px/1 var(--fd);font-variant-numeric:tabular-nums}.gst .btn{width:56px;padding:0;font-size:24px}
 .win{display:grid;gap:2px;margin:0 0 12px;padding:12px 16px;border-radius:14px;background:var(--acc);color:#1a1a1d;text-align:start}.win b{font-weight:700}
 .gl{margin:0 0 12px;opacity:.8;text-align:center}.up{color:var(--teal)}.rc{display:block}
@@ -261,6 +265,39 @@ legend{font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mut)}
 .dark .feel .btn{border-color:rgba(255,255,255,.4)}
 @media(prefers-reduced-motion:no-preference){.pbar div{transition:width .3s}#arc{transition:stroke-dashoffset .25s linear}}
 .maplibregl-map{font:inherit}.maplibregl-map .maplibregl-ctrl-attrib.maplibregl-compact{font-size:10px;background:light-dark(#ffffffd9,#1c1f24e6);color:light-dark(#333,#c9ced6)}.maplibregl-map .maplibregl-ctrl-attrib a{color:inherit}.maplibregl-map .maplibregl-ctrl-attrib-button{background-color:light-dark(#ffffffd9,#c9ced6)}#recenter[hidden]{display:none}
+/* Bienvenida */
+#wel{display:flex;flex-direction:column}
+.wt{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:44px;margin-bottom:20px}.wt .lnk{text-decoration:none;padding:0}#welt{justify-self:start}#welk{grid-column:3;justify-self:end}#welp{grid-column:2;grid-row:1;display:flex;gap:6px}
+#welp i{width:28px;height:5px;border-radius:9px;background:var(--line);transition:background-color .3s}#welp i.on{background:var(--trk)}
+#welb{flex:1;display:flex}.ws{flex:1;display:flex;flex-direction:column;max-width:520px;margin-inline:auto;min-width:0}
+#wel h2{font-size:34px;line-height:1.1;margin:0 0 10px;outline:0;text-wrap:balance}#wel p{color:var(--mut);font-size:17px;margin:0 0 8px}
+.wf{flex:1;max-height:300px;min-height:150px;display:grid;place-items:center;margin-bottom:20px}.wf .fig{height:100%;max-height:280px}
+.wb{margin-top:auto;padding-top:24px;display:grid;gap:8px;text-align:center}.wb .btn{min-height:56px;font-size:18px}
+.wo{display:grid;gap:10px;margin-top:18px}.wo button{display:flex;align-items:center;gap:14px;min-height:64px;padding:10px 16px;text-align:start;color:var(--ink);background:var(--card);border:2px solid transparent;border-radius:18px;transition:transform .12s ease,border-color .15s}
+.wo button:active{transform:scale(.97)}.wo button[aria-pressed=true]{border-color:var(--trk)}.wo b{display:block;font-size:18px;font-weight:600}.wo small,.wd small{display:block;color:var(--mut);font-size:15px}.wo .th{flex:none;width:52px;height:52px}
+.wd{list-style:none;margin:16px 0 0;padding:4px 16px;background:var(--card);border-radius:18px}.wd li{display:grid;grid-template-columns:6.2em 1fr;gap:8px;padding:12px 0;border-top:1px solid var(--line)}.wd li:first-child{border:0}
+@media(prefers-reduced-motion:no-preference){
+ .ws{animation:paso .28s cubic-bezier(.2,.8,.2,1)}@keyframes paso{from{opacity:0;transform:translateX(calc(var(--d)*36px))}}
+ .wd li{animation:up .4s cubic-bezier(.2,.8,.2,1) backwards}.wd li:nth-child(2){animation-delay:.07s}.wd li:nth-child(3){animation-delay:.14s}.wd li:nth-child(4){animation-delay:.21s}.wd li:nth-child(5){animation-delay:.28s}.wd li:nth-child(6){animation-delay:.35s}
+}
+/* Celebración */
+#confeti{position:fixed;inset:0;width:100%;height:100%;z-index:2100;pointer-events:none}
+#fest{position:fixed;inset:0;z-index:2000;overflow:hidden auto;display:flex;flex-direction:column;padding:calc(var(--st) + 20px) calc(var(--sr) + 8px) calc(var(--sb) + 24px) calc(var(--sl) + 8px);background:radial-gradient(circle at 50% 38%,#d4532f,#a83519 75%);color:#fff;text-align:center}
+#fest .caja{margin:auto;width:100%;max-width:420px}.pista{position:relative}.pista>svg:first-child{display:block;width:100%;overflow:visible}
+.pista .l{fill:none;stroke:rgba(255,255,255,.22);stroke-width:5}.pista .m{stroke:#fff;stroke-width:4;stroke-dasharray:4 4}.pista .g{fill:none;stroke:#f2cf1d;stroke-width:9}#fd{fill:#f2cf1d;stroke:#fff;stroke-width:4}
+.fn{position:absolute;inset:0;display:grid;place-content:center}.fn b{font:700 58px/1 var(--fd);font-variant-numeric:tabular-nums}.fn span{font-weight:600}
+.fk{position:absolute;inset:0;margin:auto;width:84px;height:84px;opacity:0}.fk path{fill:none;stroke:#f2cf1d;stroke-width:13;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:90;stroke-dashoffset:90}
+#fest h2{font:700 42px/1.05 var(--fd);margin:26px 0 8px}#fest p{margin:0;font-size:18px;text-wrap:balance}#fest ul{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:4px;font-weight:600}
+#fest .btn{min-height:56px;width:100%;max-width:420px;margin:24px auto 0;font-size:18px;background:#f2cf1d;color:#1a1a1d}
+#fest:not(.ya) :is(h2,p,ul){opacity:0}#fest.ya .fn{opacity:0}#fest.ya .fk{opacity:1}#fest.ya .fk path{stroke-dashoffset:0}
+@media(prefers-reduced-motion:no-preference){
+ #fest{animation:fade .22s ease-out}.fn{transition:opacity .12s}
+ #fest.ya .fk path{transition:stroke-dashoffset .38s cubic-bezier(.3,.7,.3,1) .05s}
+ #fest.ya .pista{animation:pum .6s cubic-bezier(.2,.9,.3,1)}@keyframes pum{0%{transform:scale(1)}28%{transform:scale(1.13)}62%{transform:scale(.97)}}
+ #fest.ya .pista::after{content:"";position:absolute;inset:8% 6%;border-radius:999px;border:5px solid #f2cf1d;animation:onda .8s ease-out forwards}@keyframes onda{to{transform:scale(1.8);opacity:0}}
+ #fest.ya :is(h2,p,ul){animation:sube .55s cubic-bezier(.2,1.5,.4,1) backwards}#fest.ya h2{animation-delay:.12s}#fest.ya p{animation-delay:.22s}#fest.ya ul{animation-delay:.32s}
+ @keyframes sube{from{opacity:0;transform:translateY(22px) scale(.92)}}
+}
 /* Respuesta táctil y transiciones */
 .btn,.day,.ex,.libgrid button,.cats button,.rec button,.tabs button,.seg label{transition:transform .12s ease,background-color .15s,opacity .15s}
 .btn:active,.day:active,.ex:active,.libgrid button:active,.cats button:active,.rec button:active,.seg label:active{transform:scale(.97)}
@@ -365,11 +402,11 @@ legend{font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mut)}
 <div id="care"></div>
 <details class="cfg" id="more" hidden><summary><span>Estadísticas</span></summary><div class="in" id="hs"></div></details>
 <details class="cfg" id="rem"><summary><span>Recordatorios</span><span id="remsum"></span></summary>
-<div class="in"><p class="rnote" style="margin:0">Añade tus días de entreno al calendario del teléfono. Te avisará con una alarma aunque la app esté cerrada.</p>
+<div class="in"><p class="rnote" id="remp" style="margin:0">Añade tus días de entreno al calendario del teléfono. Te avisará con una alarma aunque la app esté cerrada.</p>
 <label class="remt">Hora del aviso <input type="time" id="remt" value="18:00"></label>
 <p id="remdays" style="margin:0"></p>
 <div class="acts"><button class="btn" id="remios" type="button">Calendario de Apple</button><button class="btn" id="remgoo" type="button">Google Calendar</button></div>
-<p class="rnote" style="margin:0">Si cambias de plan, borra el evento anterior del calendario y vuelve a añadirlo.</p></div>
+<p class="rnote" id="remq" style="margin:0">Si cambias de plan, borra el evento anterior del calendario y vuelve a añadirlo.</p></div>
 </details>
 <details class="cfg" id="app-set"><summary><span>Ajustes de la app</span></summary><div class="in">
 <fieldset id="look"><legend>Apariencia</legend><div class="seg"><input type="radio" name="ui" id="ui-auto" value="auto"><label for="ui-auto">Automática</label><input type="radio" name="ui" id="ui-ios" value="ios"><label for="ui-ios">iPhone</label><input type="radio" name="ui" id="ui-md" value="md"><label for="ui-md">Android</label></div></fieldset>
@@ -407,6 +444,12 @@ legend{font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mut)}
 <div class="pctl"><button class="btn" id="pprev" type="button">Anterior</button><button class="btn" id="ppause" type="button">Pausa</button><button class="btn pri" id="pnextb" type="button">Siguiente</button></div>
 </div>
 
+<div class="sheet" id="wel" hidden role="dialog" aria-modal="true" aria-labelledby="welh">
+<div class="wt"><button class="lnk" id="welt" type="button">Atrás</button><div id="welp" role="img"></div><button class="lnk" id="welk" type="button">Saltar</button></div>
+<div id="welb"></div>
+</div>
+<div id="fest" hidden role="dialog" aria-modal="true" aria-labelledby="festh"></div>
+
 <div class="sheet" id="cfgs" hidden role="dialog" aria-modal="true" aria-labelledby="cfgh">
 <div class="hd"><h2 id="cfgh">Cambiar plan</h2><button class="btn pri" id="cfgx" type="button">Listo</button></div>
 <form id="f"></form>
@@ -429,6 +472,7 @@ legend{font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mut)}
 </div>
 
 <script src="mapa.js"></script>
+<script src="fiesta.js"></script>
 <script src="rutinas.js"></script>
 <script src="figuras.js"></script>
 <script src="app.js"></script>
